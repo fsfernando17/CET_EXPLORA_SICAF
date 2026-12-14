@@ -7,7 +7,7 @@ import streamlit as st
 from streamlit_gsheets import GSheetsConnection
 
 st.set_page_config(
-    page_title="SIGAE - Centro de Estimulación Temprana Explora",
+    page_title="SICAF - Centro de Estimulación Temprana Explora",
     page_icon="🧸",
     layout="wide",
 )
@@ -17,7 +17,7 @@ def verificar_acceso():
     if st.session_state.get("autenticado", False):
         return True
 
-    st.markdown("## 🧸 Acceso al Sistema SIGAE — Explora")
+    st.markdown("## 🧸 Acceso al Sistema SICAF — Explora")
     st.caption("Centro de Estimulación Temprana Explora — Ingrese sus credenciales")
 
     with st.form("login_explora"):
