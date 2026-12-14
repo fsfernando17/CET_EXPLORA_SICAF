@@ -1,45 +1,5 @@
-import hmac
-import streamlit as st
-
-st.set_page_config(page_title="SICAF - Rosa & Estilismo", layout="wide")
-
-
-def verificar_acceso():
-  if st.session_state.get("autenticado", False):
-    return True
-
-  st.markdown("## Acceso al Sistema SICAF")
-  st.caption("Instituto Rosa & Estilismo — Ingrese sus credenciales")
-
-  with st.form("login_sicaf"):
-    usuario = st.text_input("Usuario")
-    contrasena = st.text_input("Contraseña", type="password")
-    ingresar = st.form_submit_button("Ingresar")
-
-  if ingresar:
-    usuario_ok = hmac.compare_digest(
-        usuario.strip(), st.secrets["auth"]["usuario"]
-    )
-    clave_ok = hmac.compare_digest(contrasena, st.secrets["auth"]["contrasena"])
-    if usuario_ok and clave_ok:
-      st.session_state["autenticado"] = True
-      st.rerun()
-    else:
-      st.error("Usuario o contraseña incorrectos.")
-
-  st.stop()
-
-
-verificar_acceso()
-
-# Opcional: botón para cerrar sesión al terminar el turno
-with st.sidebar:
-  if st.button("Cerrar sesión"):
-    st.session_state["autenticado"] = False
-    st.rerun()
-
-# --- Debajo de esta línea continúa tu conexión a gsheets y el resto de tu código ---
 import datetime
+import hmac
 import unicodedata
 import numpy as np
 import pandas as pd
@@ -47,56 +7,102 @@ import streamlit as st
 from streamlit_gsheets import GSheetsConnection
 
 st.set_page_config(
-    page_title="SICAF - Instituto Rosa & Estilismo",
-    page_icon="🎓",
+    page_title="SIGAE - Centro de Estimulación Temprana Explora",
+    page_icon="🧸",
     layout="wide",
 )
 
-conn = st.connection("gsheets", type=GSheetsConnection)
-_fragment = getattr(st, "fragment", None) or getattr(st, "experimental_fragment", lambda fn: fn)
 
-MODULOS_CARRERA_BASE = [
-    "PEINADO",
-    "EXTENSIONES",
-    "CEJAS Y PESTAÑAS",
-    "MAQUILLAJE",
-    "CARACTERIZACIÓN",
-    "MANICURE",
-    "CORTE",
-    "COLORIMETRÍA",
-    "ALISADO",
-    "TRATAMIENTO CAPILAR",
-    "TRATAMIENTO FACIAL",
-    "MICROPIGMENTACIÓN",
-    "BARBERÍA",
+def verificar_acceso():
+    if st.session_state.get("autenticado", False):
+        return True
+
+    st.markdown("## 🧸 Acceso al Sistema SIGAE — Explora")
+    st.caption("Centro de Estimulación Temprana Explora — Ingrese sus credenciales")
+
+    with st.form("login_explora"):
+        usuario = st.text_input("Usuario")
+        contrasena = st.text_input("Contraseña", type="password")
+        ingresar = st.form_submit_button("Ingresar")
+
+    if ingresar:
+        usuario_ok = hmac.compare_digest(
+            usuario.strip(), st.secrets["auth"]["usuario"]
+        )
+        clave_ok = hmac.compare_digest(contrasena, st.secrets["auth"]["contrasena"])
+        if usuario_ok and clave_ok:
+            st.session_state["autenticado"] = True
+            st.rerun()
+        else:
+            st.error("Usuario o contraseña incorrectos.")
+
+    st.stop()
+
+
+verificar_acceso()
+
+with st.sidebar:
+    st.markdown("### 🧸 C.E.T. Explora")
+    st.caption("Sistema Integral de Gestión Académica, Financiera y de Personal")
+    if st.button("Cerrar sesión", use_container_width=True):
+        st.session_state["autenticado"] = False
+        st.rerun()
+
+conn = st.connection("gsheets", type=GSheetsConnection)
+_fragment = getattr(st, "fragment", None) or getattr(
+    st, "experimental_fragment", lambda fn: fn
+)
+
+# ==============================================================================
+# CATÁLOGO PEDAGÓGICO Y ESTRUCTURA DE PROGRAMAS — EXPLORA
+# ==============================================================================
+PROGRAMAS_EXPLORA_DEFAULT = pd.DataFrame(
+    [
+        ("EXPLORA BABY", "4 A 11 MESES", "CON ACOMPAÑAMIENTO", 1, "Estimulación sensorial y motriz temprana con apoderado"),
+        ("EXPLORA KIDS", "1 A 2 AÑOS", "CON ACOMPAÑAMIENTO", 2, "Desarrollo psicomotor, lenguaje inicial y socialización con apoderado"),
+        ("EXPLORA JUNIOR", "2 A 3 AÑOS", "CON ACOMPAÑAMIENTO", 3, "Autonomía progresiva, juego simbólico y pre-grafomotricidad con apoderado"),
+        ("EXPLORA PRE KINDER", "2 A 3 AÑOS", "INDEPENDIENTE", 4, "Aprestamiento integral independiente previo a educación inicial"),
+    ],
+    columns=["PROGRAMA", "RANGO_EDAD", "MODALIDAD", "ORDEN_ETAPA", "DESCRIPCION"],
+)
+
+LISTA_PROGRAMAS_BASE = PROGRAMAS_EXPLORA_DEFAULT["PROGRAMA"].tolist()
+
+# Esquema exacto de las hojas en Google Sheets (BASE DE DATOS EXPLORA)
+ALUMNOS_ROW1_GROUPS = [
+    "DATOS DEL APODERADO", "", "", "",
+    "DATOS DEL MENOR", "", "", "", "", "", "", "", "", "", "", "", "",
+]
+ALUMNOS_ROW2_HEADERS = [
+    "DNI", "APELLIDOS", "NOMBRES", "CELULAR",
+    "DNI", "APELLIDOS", "NOMBRES", "FECHA DE NACIMIENTO", "EDAD",
+    "PROGRAMA", "SECCION", "FECHA INGRESO", "ESTADO ACADEMICO",
+    "FRECUENCIA PAGO", "CUOTA PACTADA", "CUOTAS A PAGAR", "FECHA PRIMER PAGO",
+]
+ALUMNOS_COLS_INTERNAS = [
+    "DNI_APODERADO", "APELLIDOS_APODERADO", "NOMBRES_APODERADO", "CELULAR_APODERADO",
+    "DNI_MENOR", "APELLIDOS_MENOR", "NOMBRES_MENOR", "FECHA_NACIMIENTO", "EDAD",
+    "PROGRAMA", "SECCION", "FECHA_INGRESO", "ESTADO_ACADEMICO",
+    "FRECUENCIA_PAGO", "CUOTA_PACTADA", "CUOTAS_A_PAGAR", "FECHA_PRIMER_PAGO",
 ]
 
-MALLA_CARRERAS_DEFAULT = pd.DataFrame(
-    [
-        ("COSMETOLOGIA", "PEINADO", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "EXTENSIONES", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "CEJAS Y PESTAÑAS", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "MAQUILLAJE", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "CARACTERIZACIÓN", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "MANICURE", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "CORTE", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "COLORIMETRÍA", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "ALISADO", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "TRATAMIENTO CAPILAR", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "TRATAMIENTO FACIAL", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "MICROPIGMENTACIÓN", 3, "Módulo obligatorio de carrera"),
-        ("COSMETOLOGIA", "BARBERÍA", 3, "Módulo obligatorio de carrera"),
-        ("COSMETRIA", "TRATAMIENTO FACIAL", 3, "Módulo obligatorio de carrera"),
-        ("COSMETRIA", "CEJAS Y PESTAÑAS", 3, "Módulo obligatorio de carrera"),
-        ("COSMETRIA", "MICROPIGMENTACIÓN", 3, "Módulo obligatorio de carrera"),
-        ("COSMETRIA", "MAQUILLAJE", 3, "Módulo obligatorio de carrera"),
-        ("COSMETRIA", "CARACTERIZACIÓN", 3, "Módulo obligatorio de carrera"),
-        ("COSMETRIA", "MANICURE", 3, "Módulo obligatorio de carrera"),
-        ("COSMETRIA", "TRATAMIENTO CAPILAR", 3, "Módulo obligatorio de carrera"),
-        ("BARBERIA", "BARBERÍA", 7, "Duración base 7 meses (ampliable +2 o +3 meses según avance)"),
-    ],
-    columns=["CARRERA", "MODULO_OBLIGATORIO", "DURACION_MESES_BASE", "OBSERVACION"],
-)
+HISTORIAL_COLS_SHEET = [
+    "DNI", "APELLIDOS", "NOMBRES", "PROGRAMA", "ESTADO DEL PROGRAMA", "FECHA REGISTRO"
+]
+PAGOS_COLS_SHEET = [
+    "FECHA", "DNI", "APELLIDOS", "NOMBRES", "METODO", "MONTO PAGADO", "DESCUENTO", "CONCEPTO"
+]
+CATALOGO_COLS_SHEET = [
+    "PROGRAMA", "RANGO DE EDAD", "MODALIDAD", "TURNO", "DIAS", "HORARIO",
+    "SECCION", "DOCENTE", "AUXILIAR", "AMBIENTE", "FECHA INICIO", "FECHA TERMINO", "ESTADO"
+]
+TRABAJADORES_COLS_SHEET = [
+    "DNI", "APELLIDOS", "NOMBRES", "CELULAR", "FORMACIÓN ACADÉMICA", "FECHA DE NACIMIENTO", "EDAD"
+]
+LABORAL_COLS_SHEET = [
+    "DNI", "APELLIDOS", "NOMBRES", "MODALIDAD CONTRACTUAL", "REMUNERACIÓN PERCIBIDA",
+    "FECHA INGRESO", "DIAS LABORALES", "HORARIO", "FECHA DE SALIDA", "DURACIÓN DEL CONTRATO "
+]
 
 _ESTILOS_ACADEMICO = {
     "CULMINADO": "background-color: #70AD47; color: #FFFFFF; font-weight: bold;",
@@ -119,9 +125,14 @@ _ESTILOS_CATALOGO = {
     "ACTIVO": "background-color: #70AD47; color: #FFFFFF; font-weight: bold;",
     "PROGRAMADO": "background-color: #00B0F0; color: #FFFFFF; font-weight: bold;",
     "TERMINADO": "background-color: #7F7F7F; color: #FFFFFF; font-weight: bold;",
+    "VIGENTE": "background-color: #70AD47; color: #FFFFFF; font-weight: bold;",
+    "FINALIZADO": "background-color: #7F7F7F; color: #FFFFFF; font-weight: bold;",
 }
 
 
+# ==============================================================================
+# UTILIDADES DE LIMPIEZA, FECHAS, EDAD Y ESTILOS
+# ==============================================================================
 def normalizar_texto(texto):
     s = str(texto or "").strip().upper()
     return "".join(
@@ -164,6 +175,76 @@ def limpiar_moneda_serie(serie):
     return serie.map(_parse_val).astype(float)
 
 
+def parsear_fecha_segura(val):
+    if pd.isna(val) or str(val).strip().upper() in ("", "NAN", "NAT", "NONE"):
+        return None
+    try:
+        return pd.to_datetime(val).date()
+    except Exception:
+        return None
+
+
+def calcular_edad_menor(fecha_nac_val, hoy=None):
+    f_nac = parsear_fecha_segura(fecha_nac_val)
+    if f_nac is None:
+        return ""
+    hoy = hoy or datetime.date.today()
+    if f_nac > hoy:
+        return "0 MESES"
+    meses_tot = (hoy.year - f_nac.year) * 12 + (hoy.month - f_nac.month)
+    if hoy.day < f_nac.day:
+        meses_tot -= 1
+    meses_tot = max(0, meses_tot)
+    if meses_tot < 12:
+        return f"{meses_tot} {'MES' if meses_tot == 1 else 'MESES'}"
+    anios = meses_tot // 12
+    meses_rest = meses_tot % 12
+    if meses_rest == 0:
+        return f"{anios} {'AÑO' if anios == 1 else 'AÑOS'}"
+    return f"{anios}A {meses_rest}M"
+
+
+def calcular_edad_adulto(fecha_nac_val, hoy=None):
+    f_nac = parsear_fecha_segura(fecha_nac_val)
+    if f_nac is None:
+        return 0
+    hoy = hoy or datetime.date.today()
+    edad = hoy.year - f_nac.year - ((hoy.month, hoy.day) < (f_nac.month, f_nac.day))
+    return max(0, int(edad))
+
+
+def sugerir_programa_por_edad(fecha_nac_val):
+    f_nac = parsear_fecha_segura(fecha_nac_val)
+    if f_nac is None:
+        return "EXPLORA BABY"
+    hoy = datetime.date.today()
+    meses = (hoy.year - f_nac.year) * 12 + (hoy.month - f_nac.month)
+    if hoy.day < f_nac.day:
+        meses -= 1
+    if meses < 12:
+        return "EXPLORA BABY"
+    if meses < 24:
+        return "EXPLORA KIDS"
+    return "EXPLORA JUNIOR"
+
+
+def calcular_duracion_contrato(fecha_ing_val, fecha_sal_val):
+    f_ini = parsear_fecha_segura(fecha_ing_val)
+    f_fin = parsear_fecha_segura(fecha_sal_val)
+    if f_ini is None:
+        return ""
+    if f_fin is None:
+        return "INDETERMINADO / VIGENTE"
+    if f_fin < f_ini:
+        return "REVISAR FECHAS"
+    dias = (f_fin - f_ini).days
+    meses = round(dias / 30.0, 1)
+    if meses >= 1:
+        meses_fmt = int(meses) if float(meses).is_integer() else meses
+        return f"{meses_fmt} MESES ({dias} DÍAS)"
+    return f"{dias} DÍAS"
+
+
 def estilizar_estado_academico(val):
     return _ESTILOS_ACADEMICO.get(str(val).strip().upper(), "")
 
@@ -196,14 +277,15 @@ def formatear_numero_limpio(val):
 
 def aplicar_estilo_estados(df):
     df_vis = df.copy()
-    if "CELULAR" in df_vis.columns:
-        df_vis["CELULAR"] = (
-            df_vis["CELULAR"]
-            .fillna("")
-            .astype(str)
-            .str.replace(r"\.0$", "", regex=True)
-            .str.strip()
-        )
+    for col_cel in ("CELULAR_APODERADO", "CELULAR"):
+        if col_cel in df_vis.columns:
+            df_vis[col_cel] = (
+                df_vis[col_cel]
+                .fillna("")
+                .astype(str)
+                .str.replace(r"\.0$", "", regex=True)
+                .str.strip()
+            )
     styler = df_vis.style
     num_cols = df_vis.select_dtypes(include=["number"]).columns.tolist()
     if num_cols:
@@ -217,16 +299,10 @@ def aplicar_estilo_estados(df):
         fn_map = getattr(styler, "map", None) or getattr(styler, "applymap")
     if "ESTADO" in df_vis.columns:
         styler = fn_map(estilizar_estado_catalogo, subset=["ESTADO"])
+        fn_map = getattr(styler, "map", None) or getattr(styler, "applymap")
+    if "ESTADO_CONTRATO" in df_vis.columns:
+        styler = fn_map(estilizar_estado_catalogo, subset=["ESTADO_CONTRATO"])
     return styler
-
-
-def parsear_fecha_segura(val):
-    if pd.isna(val) or str(val).strip().upper() in ("", "NAN", "NAT", "NONE"):
-        return None
-    try:
-        return pd.to_datetime(val).date()
-    except Exception:
-        return None
 
 
 def determinar_estado_catalogo(fecha_inicio_val, fecha_termino_val, estado_actual, hoy):
@@ -244,17 +320,21 @@ def determinar_estado_catalogo(fecha_inicio_val, fecha_termino_val, estado_actua
     return "ACTIVO"
 
 
-def obtener_siguiente_seccion(df_catalogo, curso, turno):
+def obtener_siguiente_seccion(df_catalogo, programa, turno):
     prefijo_turno = {"MAÑANA": "A", "TARDE": "B", "NOCHE": "C"}
     letra = prefijo_turno.get(str(turno).strip().upper(), "A")
-    curso_norm = normalizar_texto(curso)
+    prog_norm = normalizar_texto(programa)
 
-    if df_catalogo.empty or not curso_norm:
+    if df_catalogo.empty or not prog_norm:
         return f"{letra}1", []
 
-    curso_series_norm = df_catalogo["CURSO"].map(normalizar_texto)
+    prog_series_norm = df_catalogo["PROGRAMA"].map(normalizar_texto)
     sec_series = df_catalogo["SECCION"].astype(str).str.strip().str.upper()
-    coincidencias = sec_series[(curso_series_norm == curso_norm) & (sec_series.str.startswith(letra))].dropna().unique()
+    coincidencias = (
+        sec_series[(prog_series_norm == prog_norm) & (sec_series.str.startswith(letra))]
+        .dropna()
+        .unique()
+    )
 
     numeros_usados = []
     secciones_existentes = []
@@ -272,56 +352,125 @@ def obtener_siguiente_seccion(df_catalogo, curso, turno):
     return f"{letra}{siguiente_num}", secciones_existentes
 
 
-def construir_record_academico(df_alumnos, df_modulos, df_malla):
+# ==============================================================================
+# LECTURA Y ESCRITURA SEGURA CON GOOGLE SHEETS (SOPORTE DOBLE ENCABEZADO ALUMNOS)
+# ==============================================================================
+def leer_alumnos_gsheets():
+    raw = conn.read(worksheet="ALUMNOS", ttl=0)
+    if raw is None or raw.empty:
+        return pd.DataFrame(columns=ALUMNOS_COLS_INTERNAS)
+
+    cols_str = [str(c).strip().upper() for c in raw.columns]
+    tiene_banner_superior = any(
+        "DATOS DEL APODERADO" in c or "DATOS DEL MENOR" in c or c.startswith("UNNAMED")
+        for c in cols_str
+    )
+
+    if tiene_banner_superior:
+        df_datos = raw.iloc[1:].copy().reset_index(drop=True)
+    else:
+        df_datos = raw.copy().reset_index(drop=True)
+
+    while df_datos.shape[1] < len(ALUMNOS_COLS_INTERNAS):
+        df_datos[f"_EXTRA_{df_datos.shape[1]}"] = ""
+    df_datos = df_datos.iloc[:, : len(ALUMNOS_COLS_INTERNAS)].copy()
+    df_datos.columns = ALUMNOS_COLS_INTERNAS
+    df_datos = df_datos.dropna(how="all").reset_index(drop=True)
+    return df_datos
+
+
+def guardar_alumnos_gsheets(df_alumnos):
+    df_out = pd.DataFrame(columns=ALUMNOS_COLS_INTERNAS)
+    for col in ALUMNOS_COLS_INTERNAS:
+        df_out[col] = df_alumnos[col] if col in df_alumnos.columns else ""
+
+    fila_subheaders = pd.DataFrame([ALUMNOS_ROW2_HEADERS], columns=ALUMNOS_ROW1_GROUPS)
+    df_valores = df_out.copy()
+    df_valores.columns = ALUMNOS_ROW1_GROUPS
+    df_final_sheet = pd.concat([fila_subheaders, df_valores], ignore_index=True)
+    conn.update(worksheet="ALUMNOS", data=df_final_sheet)
+
+
+def leer_hoja_estandar(nombre_hoja, columnas_esperadas):
+    try:
+        df = conn.read(worksheet=nombre_hoja, ttl=0)
+        if df is None or df.empty:
+            return pd.DataFrame(columns=columnas_esperadas)
+        df = df.dropna(how="all").copy()
+        mapa_clean = {str(c).strip(): c for c in df.columns}
+        df_res = pd.DataFrame(index=df.index)
+        for col_esp in columnas_esperadas:
+            key_clean = col_esp.strip()
+            if col_esp in df.columns:
+                df_res[col_esp] = df[col_esp]
+            elif key_clean in mapa_clean:
+                df_res[col_esp] = df[mapa_clean[key_clean]]
+            else:
+                df_res[col_esp] = ""
+        return df_res.reset_index(drop=True)
+    except Exception:
+        return pd.DataFrame(columns=columnas_esperadas)
+
+
+# ==============================================================================
+# MOTOR ACADÉMICO (HISTORIAL EDUCATIVO Y PROGRESIÓN DEL MENOR)
+# ==============================================================================
+def construir_historial_consolidado(df_alumnos, df_historial):
     if df_alumnos.empty:
         return pd.DataFrame(
             columns=[
-                "DNI", "APELLIDOS", "NOMBRES", "CARRERA", "CURSO_ACTUAL", "SECCION",
-                "ESTADO_ACADEMICO", "MESES_PACTADOS", "MODULOS_CULMINADOS",
-                "MODULOS_EN_CURSO", "CANT_CULMINADOS", "TOTAL_MODULOS_CARRERA",
-                "CANT_FALTANTES", "AVANCE_NUM", "AVANCE_PORCENTAJE", "MODULOS_FALTANTES",
+                "DNI_MENOR", "APELLIDOS_MENOR", "NOMBRES_MENOR", "EDAD",
+                "APODERADO", "CELULAR_APODERADO", "PROGRAMA_ACTUAL", "SECCION",
+                "ESTADO_ACADEMICO", "MESES_PACTADOS", "PROGRAMAS_CULMINADOS",
+                "PROGRAMAS_EN_CURSO", "CANT_CULMINADOS", "ETAPA_ACTUAL_NUM",
+                "AVANCE_NUM", "AVANCE_PORCENTAJE", "SIGUIENTE_PROGRAMA_SUGERIDO",
             ]
         )
 
-    malla_dict = {}
-    if not df_malla.empty:
-        for car, grp in df_malla.groupby("CARRERA"):
-            malla_dict[normalizar_texto(car)] = grp["MODULO_OBLIGATORIO"].dropna().tolist()
+    orden_etapas = {
+        normalizar_texto(r["PROGRAMA"]): int(r["ORDEN_ETAPA"])
+        for _, r in PROGRAMAS_EXPLORA_DEFAULT.iterrows()
+    }
+    mapa_siguiente = {
+        "EXPLORA BABY": "EXPLORA KIDS (1 a 2 años)",
+        "EXPLORA KIDS": "EXPLORA JUNIOR / PRE KINDER (2 a 3 años)",
+        "EXPLORA JUNIOR": "EXPLORA PRE KINDER (Independiente) o Egreso Inicial",
+        "EXPLORA PRE KINDER": "EGRESO PREPARACIÓN INICIAL",
+    }
 
     culm_por_dni = {}
     ec_por_dni = {}
-    if not df_modulos.empty:
-        for dni_k, grp in df_modulos.groupby("DNI"):
-            culm_por_dni[dni_k] = grp[grp["ESTADO_MODULO"] == "CULMINADO"]["MODULO_LLEVADO"].tolist()
-            ec_por_dni[dni_k] = grp[grp["ESTADO_MODULO"] == "EN CURSO"]["MODULO_LLEVADO"].tolist()
+    if not df_historial.empty:
+        for dni_k, grp in df_historial.groupby("DNI"):
+            culm_por_dni[dni_k] = grp[
+                grp["ESTADO DEL PROGRAMA"] == "CULMINADO"
+            ]["PROGRAMA"].tolist()
+            ec_por_dni[dni_k] = grp[
+                grp["ESTADO DEL PROGRAMA"] == "EN CURSO"
+            ]["PROGRAMA"].tolist()
 
+    hoy = datetime.date.today()
     rows = []
-    # Agrupamos por DNI para consolidar correctamente alumnas con módulos en paralelo
-    for dni_raw, grp_alu in df_alumnos.groupby("DNI", sort=False):
+
+    for dni_raw, grp_alu in df_alumnos.groupby("DNI_MENOR", sort=False):
         dni = str(dni_raw).strip().zfill(8)
         r_base = grp_alu.iloc[-1]
-
-        # Priorizar carrera técnica si tiene una matrícula de carrera y otra libre
-        carreras_alu = [str(c).strip().upper() for c in grp_alu["CARRERA"].tolist() if str(c).strip()]
-        carreras_tecnicas = [c for c in carreras_alu if c != "LIBRE"]
-        car = carreras_tecnicas[-1] if carreras_tecnicas else (carreras_alu[-1] if carreras_alu else "LIBRE")
-        car_n = normalizar_texto(car)
 
         activos_grp = grp_alu[grp_alu["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"])]
         ref_grp = activos_grp if not activos_grp.empty else grp_alu
 
-        cursos_act_list = []
+        progs_act_list = []
         secs_act_list = []
         for _, rr in ref_grp.iterrows():
-            c_txt = str(rr["CURSO"]).strip().upper()
+            p_txt = str(rr["PROGRAMA"]).strip().upper()
             s_txt = str(rr["SECCION"]).strip().upper()
-            if c_txt and c_txt not in cursos_act_list:
-                cursos_act_list.append(c_txt)
+            if p_txt and p_txt not in progs_act_list:
+                progs_act_list.append(p_txt)
             if s_txt and s_txt not in secs_act_list:
                 secs_act_list.append(s_txt)
 
-        curso_act = " + ".join(cursos_act_list) if cursos_act_list else str(r_base["CURSO"]).strip().upper()
-        seccion_act = " + ".join(secs_act_list) if secs_act_list else str(r_base["SECCION"]).strip().upper()
+        prog_act = " + ".join(progs_act_list) if progs_act_list else str(r_base["PROGRAMA"]).strip().upper()
+        sec_act = " + ".join(secs_act_list) if secs_act_list else str(r_base["SECCION"]).strip().upper()
 
         estados_grp = [str(e).strip().upper() for e in grp_alu["ESTADO_ACADEMICO"].tolist()]
         if "EN CURSO" in estados_grp:
@@ -331,18 +480,20 @@ def construir_record_academico(df_alumnos, df_modulos, df_malla):
         else:
             est_acad = estados_grp[-1]
 
-        meses_pactados_tot = int(pd.to_numeric(grp_alu["CUOTAS_A_PAGAR"], errors="coerce").fillna(1).sum())
+        meses_pactados_tot = int(
+            pd.to_numeric(grp_alu["CUOTAS_A_PAGAR"], errors="coerce").fillna(1).sum()
+        )
 
         culminados = list(culm_por_dni.get(dni, []))
-        en_curso_mods = list(ec_por_dni.get(dni, []))
+        en_curso_progs = list(ec_por_dni.get(dni, []))
 
         for _, rr in grp_alu.iterrows():
             ea_row = str(rr["ESTADO_ACADEMICO"]).strip().upper()
-            cu_row = str(rr["CURSO"]).strip().upper()
-            if ea_row == "EN CURSO" and normalizar_texto(cu_row) not in {
-                normalizar_texto(m) for m in culminados + en_curso_mods
+            pr_row = str(rr["PROGRAMA"]).strip().upper()
+            if ea_row == "EN CURSO" and normalizar_texto(pr_row) not in {
+                normalizar_texto(m) for m in culminados + en_curso_progs
             }:
-                en_curso_mods.append(cu_row)
+                en_curso_progs.append(pr_row)
 
         seen_c = set()
         culminados_u = []
@@ -354,50 +505,53 @@ def construir_record_academico(df_alumnos, df_modulos, df_malla):
 
         seen_ec = set()
         en_curso_u = []
-        for m in en_curso_mods:
+        for m in en_curso_progs:
             mn = normalizar_texto(m)
             if mn and mn not in seen_ec and mn not in seen_c:
                 seen_ec.add(mn)
                 en_curso_u.append(m)
 
-        obligatorios = malla_dict.get(car_n, [])
-        if obligatorios:
-            faltantes = [
-                m for m in obligatorios
-                if normalizar_texto(m) not in seen_c and normalizar_texto(m) not in seen_ec
-            ]
-            total_malla = len(obligatorios)
-            pct = round((len(culminados_u) / total_malla) * 100)
-            faltantes_txt = " / ".join(faltantes) if faltantes else "COMPLETADO (0 FALTANTES)"
-            cant_falt = len(faltantes)
-        else:
-            total_malla = max(1, len(grp_alu))
-            pct = 100 if len(culminados_u) >= total_malla else round((len(culminados_u) / total_malla) * 100)
-            faltantes_txt = "CURSO LIBRE (NO APLICA MALLA)"
-            cant_falt = 0
+        etapas_alcanzadas = [
+            orden_etapas.get(normalizar_texto(p), 1)
+            for p in (culminados_u + en_curso_u + progs_act_list)
+        ]
+        etapa_num = max(etapas_alcanzadas) if etapas_alcanzadas else 1
+        pct = min(100, round((len(culminados_u) / 4) * 100))
+        if est_acad == "CULMINADO" and pct == 0:
+            pct = 25
+
+        prog_principal = progs_act_list[-1] if progs_act_list else str(r_base["PROGRAMA"]).strip().upper()
+        sig_prog = mapa_siguiente.get(prog_principal, sugerir_programa_por_edad(r_base["FECHA_NACIMIENTO"]))
+
+        edad_calc = calcular_edad_menor(r_base["FECHA_NACIMIENTO"], hoy) or str(r_base.get("EDAD", "")).strip()
+        apoderado_full = f"{r_base['APELLIDOS_APODERADO']}, {r_base['NOMBRES_APODERADO']} (DNI: {r_base['DNI_APODERADO']})"
 
         rows.append({
-            "DNI": dni,
-            "APELLIDOS": r_base["APELLIDOS"],
-            "NOMBRES": r_base["NOMBRES"],
-            "CARRERA": car,
-            "CURSO_ACTUAL": curso_act,
-            "SECCION": seccion_act,
+            "DNI_MENOR": dni,
+            "APELLIDOS_MENOR": r_base["APELLIDOS_MENOR"],
+            "NOMBRES_MENOR": r_base["NOMBRES_MENOR"],
+            "EDAD": edad_calc,
+            "APODERADO": apoderado_full,
+            "CELULAR_APODERADO": r_base["CELULAR_APODERADO"],
+            "PROGRAMA_ACTUAL": prog_act,
+            "SECCION": sec_act,
             "ESTADO_ACADEMICO": est_acad,
             "MESES_PACTADOS": meses_pactados_tot,
-            "MODULOS_CULMINADOS": " / ".join(culminados_u) if culminados_u else "NINGUNO",
-            "MODULOS_EN_CURSO": " / ".join(en_curso_u) if en_curso_u else "NINGUNO",
+            "PROGRAMAS_CULMINADOS": " / ".join(culminados_u) if culminados_u else "NINGUNO",
+            "PROGRAMAS_EN_CURSO": " / ".join(en_curso_u) if en_curso_u else "NINGUNO",
             "CANT_CULMINADOS": len(culminados_u),
-            "TOTAL_MODULOS_CARRERA": total_malla,
-            "CANT_FALTANTES": cant_falt,
+            "ETAPA_ACTUAL_NUM": etapa_num,
             "AVANCE_NUM": pct,
             "AVANCE_PORCENTAJE": f"{pct}%",
-            "MODULOS_FALTANTES": faltantes_txt,
+            "SIGUIENTE_PROGRAMA_SUGERIDO": sig_prog,
         })
 
     return pd.DataFrame(rows)
 
 
+# ==============================================================================
+# MOTOR FINANCIERO (COBRANZAS, CUOTAS Y MOROSIDAD)
+# ==============================================================================
 def calcular_cuotas_vencidas_vectorizado(df, hoy):
     primer_pago_dt = pd.to_datetime(df["FECHA_PRIMER_PAGO"], errors="coerce")
     valid = primer_pago_dt.notna()
@@ -435,81 +589,107 @@ def procesar_estado_financiero(df_alumnos, df_pagos, df_catalogo):
     hoy_ts = pd.Timestamp(hoy)
 
     df = df_alumnos.copy()
-    df["_CURSO_NORM"] = df["CURSO"].map(normalizar_texto)
+    df["_PROG_NORM"] = df["PROGRAMA"].map(normalizar_texto)
+
+    df["EDAD"] = [
+        calcular_edad_menor(fn, hoy) or str(ed).strip()
+        for fn, ed in zip(df["FECHA_NACIMIENTO"], df["EDAD"])
+    ]
 
     if df_pagos.empty:
         df["TOTAL_PAGADO"] = 0.0
         df["TOTAL_DESCUENTOS"] = 0.0
     else:
-        # Separamos pagos con curso identificado en CONCEPTO vs pagos generales por DNI
-        # para evitar duplicar montos cuando una alumna lleva 2 módulos en paralelo
-        cursos_por_dni = (
-            df.groupby("DNI")["_CURSO_NORM"]
+        mapa_apoderado_a_menor = (
+            df[["DNI_APODERADO", "DNI_MENOR"]]
+            .drop_duplicates(subset=["DNI_APODERADO"])
+            .set_index("DNI_APODERADO")["DNI_MENOR"]
+            .to_dict()
+        )
+        dnis_menores_validos = set(df["DNI_MENOR"].unique())
+
+        progs_por_dni = (
+            df.groupby("DNI_MENOR")["_PROG_NORM"]
             .apply(lambda s: list(dict.fromkeys([x for x in s if x])))
             .to_dict()
         )
 
         pagos_tmp = df_pagos.copy()
+        pagos_tmp["_DNI_MATCH"] = pagos_tmp["DNI"].apply(
+            lambda d: d if d in dnis_menores_validos else mapa_apoderado_a_menor.get(d, d)
+        )
         pagos_tmp["_CONCEPTO_NORM"] = pagos_tmp["CONCEPTO"].fillna("").astype(str).map(normalizar_texto)
 
-        def _asignar_curso_pago(row):
-            dni_p = row["DNI"]
-            lista_c = cursos_por_dni.get(dni_p, [])
-            if len(lista_c) == 1:
-                return lista_c[0]
+        def _asignar_programa_pago(row):
+            dni_p = row["_DNI_MATCH"]
+            lista_p = progs_por_dni.get(dni_p, [])
+            if len(lista_p) == 1:
+                return lista_p[0]
             conc = row["_CONCEPTO_NORM"]
-            # Ordenamos por longitud descendente para que coincidencias más específicas ganen
-            for c_norm in sorted(lista_c, key=len, reverse=True):
-                if c_norm and c_norm in conc:
-                    return c_norm
+            for p_norm in sorted(lista_p, key=len, reverse=True):
+                if p_norm and p_norm in conc:
+                    return p_norm
             return "__GENERAL__"
 
-        pagos_tmp["_CURSO_ASIG"] = pagos_tmp.apply(_asignar_curso_pago, axis=1)
+        pagos_tmp["_PROG_ASIG"] = pagos_tmp.apply(_asignar_programa_pago, axis=1)
 
         pagos_esp = (
-            pagos_tmp[pagos_tmp["_CURSO_ASIG"] != "__GENERAL__"]
-            .groupby(["DNI", "_CURSO_ASIG"], as_index=False)
+            pagos_tmp[pagos_tmp["_PROG_ASIG"] != "__GENERAL__"]
+            .groupby(["_DNI_MATCH", "_PROG_ASIG"], as_index=False)
             .agg(
-                PAGADO_ESP=("MONTO_PAGADO", "sum"),
+                PAGADO_ESP=("MONTO PAGADO", "sum"),
                 DESC_ESP=("DESCUENTO", "sum"),
             )
-            .rename(columns={"_CURSO_ASIG": "_CURSO_NORM"})
+            .rename(columns={"_DNI_MATCH": "DNI_MENOR", "_PROG_ASIG": "_PROG_NORM"})
         )
 
         pagos_gen = (
-            pagos_tmp[pagos_tmp["_CURSO_ASIG"] == "__GENERAL__"]
-            .groupby("DNI", as_index=False)
+            pagos_tmp[pagos_tmp["_PROG_ASIG"] == "__GENERAL__"]
+            .groupby("_DNI_MATCH", as_index=False)
             .agg(
-                PAGADO_GEN=("MONTO_PAGADO", "sum"),
+                PAGADO_GEN=("MONTO PAGADO", "sum"),
                 DESC_GEN=("DESCUENTO", "sum"),
             )
+            .rename(columns={"_DNI_MATCH": "DNI_MENOR"})
         )
 
-        df = df.merge(pagos_esp, on=["DNI", "_CURSO_NORM"], how="left")
-        df = df.merge(pagos_gen, on="DNI", how="left")
+        df = df.merge(pagos_esp, on=["DNI_MENOR", "_PROG_NORM"], how="left")
+        df = df.merge(pagos_gen, on="DNI_MENOR", how="left")
 
-        es_primer_reg_dni = ~df.duplicated(subset=["DNI"], keep="first")
+        es_primer_reg_dni = ~df.duplicated(subset=["DNI_MENOR"], keep="first")
         df["TOTAL_PAGADO"] = df["PAGADO_ESP"].fillna(0.0) + df["PAGADO_GEN"].fillna(0.0).where(es_primer_reg_dni, 0.0)
         df["TOTAL_DESCUENTOS"] = df["DESC_ESP"].fillna(0.0) + df["DESC_GEN"].fillna(0.0).where(es_primer_reg_dni, 0.0)
         df = df.drop(columns=["PAGADO_ESP", "DESC_ESP", "PAGADO_GEN", "DESC_GEN"], errors="ignore")
 
-    df = df.drop(columns=["_CURSO_NORM"], errors="ignore")
+    df = df.drop(columns=["_PROG_NORM"], errors="ignore")
 
     if not df_catalogo.empty:
-        cols_cat_merge = ["CURSO", "SECCION", "DOCENTE"]
-        if "FECHA_INICIO" in df_catalogo.columns:
-            cols_cat_merge.append("FECHA_INICIO")
-        cat_info = df_catalogo[cols_cat_merge].drop_duplicates(subset=["CURSO", "SECCION"])
-        df = df.merge(cat_info, on=["CURSO", "SECCION"], how="left")
-        df["DOCENTE"] = df["DOCENTE"].replace("", np.nan).fillna("SIN ASIGNAR")
+        cols_cat_merge = ["PROGRAMA", "SECCION", "MODALIDAD", "TURNO", "DIAS", "HORARIO", "DOCENTE", "AUXILIAR", "FECHA INICIO"]
+        cols_exist = [c for c in cols_cat_merge if c in df_catalogo.columns]
+        cat_info = df_catalogo[cols_exist].drop_duplicates(subset=["PROGRAMA", "SECCION"])
+        df = df.merge(cat_info, on=["PROGRAMA", "SECCION"], how="left")
+        df["DOCENTE"] = df.get("DOCENTE", pd.Series("", index=df.index)).replace("", np.nan).fillna("SIN ASIGNAR")
+        df["AUXILIAR"] = df.get("AUXILIAR", pd.Series("", index=df.index)).replace("", np.nan).fillna("SIN ASIGNAR")
+        df["MODALIDAD"] = df.get("MODALIDAD", pd.Series("", index=df.index)).replace("", np.nan).fillna("CON ACOMPAÑAMIENTO")
+        df["TURNO_HORARIO"] = (
+            df.get("TURNO", pd.Series("", index=df.index)).fillna("")
+            + " ("
+            + df.get("DIAS", pd.Series("", index=df.index)).fillna("")
+            + " | "
+            + df.get("HORARIO", pd.Series("", index=df.index)).fillna("")
+            + ")"
+        ).str.replace(r"\(\s*\|\s*\)", "", regex=True).str.strip()
     else:
         df["DOCENTE"] = "SIN ASIGNAR"
-        df["FECHA_INICIO"] = pd.NaT
+        df["AUXILIAR"] = "SIN ASIGNAR"
+        df["MODALIDAD"] = "CON ACOMPAÑAMIENTO"
+        df["TURNO_HORARIO"] = ""
+        df["FECHA INICIO"] = pd.NaT
 
-    f_cat_dt = pd.to_datetime(df.get("FECHA_INICIO"), errors="coerce")
+    f_cat_dt = pd.to_datetime(df.get("FECHA INICIO"), errors="coerce")
     f_pp_dt = pd.to_datetime(df.get("FECHA_PRIMER_PAGO"), errors="coerce")
     f_ini_dt = f_cat_dt.fillna(f_pp_dt)
-    df["_FECHA_INICIO_CURSO"] = f_ini_dt.dt.date
+    df["_FECHA_INICIO_PROGRAMA"] = f_ini_dt.dt.date
 
     est_act = df["ESTADO_ACADEMICO"].astype(str).str.strip().str.upper()
     en_evaluacion = est_act.isin(["POR INICIAR", "EN CURSO"]) & f_ini_dt.notna()
@@ -525,7 +705,6 @@ def procesar_estado_financiero(df_alumnos, df_pagos, df_catalogo):
 
     df["CUOTAS_VENCIDAS"] = calcular_cuotas_vencidas_vectorizado(df, hoy)
 
-    # Solo se contabilizan cuotas completas (protegido contra CUOTA_PACTADA = 0 o NaN)
     cuota_pos = df["CUOTA_PACTADA"].fillna(0) > 0
     cuotas_calc = np.where(
         cuota_pos,
@@ -561,122 +740,216 @@ def procesar_estado_financiero(df_alumnos, df_pagos, df_catalogo):
     return df
 
 
+# ==============================================================================
+# CARGA INTEGRAL DEL SISTEMA DESDE GOOGLE SHEETS
+# ==============================================================================
 @st.cache_data(ttl=300, show_spinner=False)
 def obtener_datos_sistema():
-    df_alumnos = conn.read(worksheet="ALUMNOS", ttl=0).dropna(how="all").copy()
-    df_pagos = conn.read(worksheet="PAGOS", ttl=0).dropna(how="all").copy()
-    df_modulos = conn.read(worksheet="MODULOS_LLEVADOS", ttl=0).dropna(how="all").copy()
-    df_catalogo = conn.read(worksheet="CATALOGO", ttl=0).dropna(how="all").copy()
+    df_alumnos = leer_alumnos_gsheets()
+    df_historial = leer_hoja_estandar("HISTORIAL EDUCATIVO", HISTORIAL_COLS_SHEET)
+    df_pagos = leer_hoja_estandar("PAGOS", PAGOS_COLS_SHEET)
+    df_catalogo = leer_hoja_estandar("CATALOGO", CATALOGO_COLS_SHEET)
+    df_trabajadores = leer_hoja_estandar("TRABAJADORES", TRABAJADORES_COLS_SHEET)
+    df_laboral = leer_hoja_estandar("INFORMACIÓN LABORAL", LABORAL_COLS_SHEET)
 
-    df_pagos = df_pagos.drop(columns=["ID_PAGO"], errors="ignore")
-    df_modulos = df_modulos.drop(columns=["ID_MODULO"], errors="ignore")
+    hoy = datetime.date.today()
 
-    tiene_hoja_malla = False
-    try:
-        df_malla = conn.read(worksheet="MALLA_CARRERAS", ttl=0).dropna(how="all").copy()
-        if not df_malla.empty and {"CARRERA", "MODULO_OBLIGATORIO"}.issubset(df_malla.columns):
-            tiene_hoja_malla = True
-            df_malla["CARRERA"] = df_malla["CARRERA"].astype(str).str.strip().str.upper()
-            df_malla["MODULO_OBLIGATORIO"] = df_malla["MODULO_OBLIGATORIO"].astype(str).str.strip().str.upper()
-            if "DURACION_MESES_BASE" not in df_malla.columns:
-                df_malla["DURACION_MESES_BASE"] = 3
-            if "OBSERVACION" not in df_malla.columns:
-                df_malla["OBSERVACION"] = "Módulo obligatorio de carrera"
-        else:
-            df_malla = MALLA_CARRERAS_DEFAULT.copy()
-    except Exception:
-        df_malla = MALLA_CARRERAS_DEFAULT.copy()
-
-    for df in (df_alumnos, df_pagos, df_modulos):
-        if not df.empty and "DNI" in df.columns:
-            df["DNI"] = (
-                df["DNI"]
+    for col_dni in ("DNI_APODERADO", "DNI_MENOR"):
+        if not df_alumnos.empty and col_dni in df_alumnos.columns:
+            df_alumnos[col_dni] = (
+                df_alumnos[col_dni]
+                .fillna("")
                 .astype(str)
                 .str.replace(r"\.0$", "", regex=True)
                 .str.strip()
-                .str.zfill(8)
+                .apply(lambda x: x.zfill(8) if x and x.upper() not in ("NAN", "NONE") else "")
+            )
+
+    for df in (df_historial, df_pagos, df_trabajadores, df_laboral):
+        if not df.empty and "DNI" in df.columns:
+            df["DNI"] = (
+                df["DNI"]
+                .fillna("")
+                .astype(str)
+                .str.replace(r"\.0$", "", regex=True)
+                .str.strip()
+                .apply(lambda x: x.zfill(8) if x and x.upper() not in ("NAN", "NONE") else "")
             )
 
     if not df_alumnos.empty:
         df_alumnos["CUOTA_PACTADA"] = limpiar_moneda_serie(df_alumnos["CUOTA_PACTADA"])
-        df_alumnos["CUOTAS_A_PAGAR"] = pd.to_numeric(df_alumnos["CUOTAS_A_PAGAR"], errors="coerce").fillna(0).astype(int)
-        for col in ["CURSO", "SECCION", "CARRERA", "ESTADO_ACADEMICO"]:
-            if col in df_alumnos.columns:
-                df_alumnos[col] = df_alumnos[col].astype(str).str.strip().str.upper()
+        df_alumnos["CUOTAS_A_PAGAR"] = (
+            pd.to_numeric(df_alumnos["CUOTAS_A_PAGAR"], errors="coerce").fillna(1).astype(int)
+        )
+        for col in [
+            "APELLIDOS_APODERADO", "NOMBRES_APODERADO",
+            "APELLIDOS_MENOR", "NOMBRES_MENOR",
+            "PROGRAMA", "SECCION", "ESTADO_ACADEMICO", "FRECUENCIA_PAGO",
+        ]:
+            df_alumnos[col] = (
+                df_alumnos[col]
+                .fillna("")
+                .astype(str)
+                .replace({"NAN": "", "nan": "", "None": ""})
+                .str.strip()
+                .str.upper()
+            )
+        df_alumnos["CELULAR_APODERADO"] = (
+            df_alumnos["CELULAR_APODERADO"]
+            .fillna("")
+            .astype(str)
+            .str.replace(r"\.0$", "", regex=True)
+            .str.strip()
+        )
+        for col_f in ["FECHA_NACIMIENTO", "FECHA_INGRESO", "FECHA_PRIMER_PAGO"]:
+            dt_s = pd.to_datetime(df_alumnos[col_f], errors="coerce")
+            df_alumnos[col_f] = dt_s.dt.strftime("%Y-%m-%d").fillna("")
 
     if not df_pagos.empty:
-        df_pagos["MONTO_PAGADO"] = limpiar_moneda_serie(df_pagos["MONTO_PAGADO"])
+        df_pagos["MONTO PAGADO"] = limpiar_moneda_serie(df_pagos["MONTO PAGADO"])
         df_pagos["DESCUENTO"] = limpiar_moneda_serie(df_pagos["DESCUENTO"])
-        df_pagos["_BUSQ_INDEX"] = construir_indice_busqueda(df_pagos, ["DNI", "APELLIDOS", "NOMBRES", "CONCEPTO"])
+        df_pagos["_BUSQ_INDEX"] = construir_indice_busqueda(
+            df_pagos, ["DNI", "APELLIDOS", "NOMBRES", "CONCEPTO"]
+        )
 
-    if not df_modulos.empty:
-        for col in ["CARRERA", "MODULO_LLEVADO", "ESTADO_MODULO"]:
-            if col in df_modulos.columns:
-                df_modulos[col] = df_modulos[col].astype(str).str.strip().str.upper()
+    if not df_historial.empty:
+        for col in ["APELLIDOS", "NOMBRES", "PROGRAMA", "ESTADO DEL PROGRAMA"]:
+            df_historial[col] = (
+                df_historial[col]
+                .fillna("")
+                .astype(str)
+                .replace({"NAN": "", "nan": "", "None": ""})
+                .str.strip()
+                .str.upper()
+            )
 
     if not df_catalogo.empty:
-        for col in ["CURSO", "SECCION", "TURNO", "DIAS", "HORARIO", "DOCENTE", "AMBIENTE", "ESTADO"]:
-            if col in df_catalogo.columns:
-                df_catalogo[col] = (
-                    df_catalogo[col]
-                    .fillna("")
-                    .astype(str)
-                    .replace({"NAN": "", "nan": "", "None": ""})
-                    .str.strip()
-                    .str.upper()
-                )
-        for col_f in ["FECHA_INICIO", "FECHA_TERMINO"]:
-            if col_f in df_catalogo.columns:
-                dt_ser = pd.to_datetime(df_catalogo[col_f], errors="coerce")
-                df_catalogo[col_f] = dt_ser.dt.strftime("%Y-%m-%d").fillna("")
-            else:
-                df_catalogo[col_f] = ""
+        for col in [
+            "PROGRAMA", "RANGO DE EDAD", "MODALIDAD", "TURNO",
+            "DIAS", "HORARIO", "SECCION", "DOCENTE", "AUXILIAR", "AMBIENTE", "ESTADO",
+        ]:
+            df_catalogo[col] = (
+                df_catalogo[col]
+                .fillna("")
+                .astype(str)
+                .replace({"NAN": "", "nan": "", "None": ""})
+                .str.strip()
+                .str.upper()
+            )
+        for col_f in ["FECHA INICIO", "FECHA TERMINO"]:
+            dt_ser = pd.to_datetime(df_catalogo[col_f], errors="coerce")
+            df_catalogo[col_f] = dt_ser.dt.strftime("%Y-%m-%d").fillna("")
 
-        if "ESTADO" not in df_catalogo.columns:
-            df_catalogo["ESTADO"] = ""
-
-        hoy = datetime.date.today()
         df_catalogo["ESTADO"] = [
             determinar_estado_catalogo(fi, ft, est, hoy)
             for fi, ft, est in zip(
-                df_catalogo["FECHA_INICIO"], df_catalogo["FECHA_TERMINO"], df_catalogo["ESTADO"]
+                df_catalogo["FECHA INICIO"], df_catalogo["FECHA TERMINO"], df_catalogo["ESTADO"]
             )
+        ]
+
+    if not df_trabajadores.empty:
+        for col in ["APELLIDOS", "NOMBRES", "FORMACIÓN ACADÉMICA"]:
+            df_trabajadores[col] = (
+                df_trabajadores[col]
+                .fillna("")
+                .astype(str)
+                .replace({"NAN": "", "nan": "", "None": ""})
+                .str.strip()
+                .str.upper()
+            )
+        df_trabajadores["CELULAR"] = (
+            df_trabajadores["CELULAR"]
+            .fillna("")
+            .astype(str)
+            .str.replace(r"\.0$", "", regex=True)
+            .str.strip()
+        )
+        dt_trab = pd.to_datetime(df_trabajadores["FECHA DE NACIMIENTO"], errors="coerce")
+        df_trabajadores["FECHA DE NACIMIENTO"] = dt_trab.dt.strftime("%Y-%m-%d").fillna("")
+        df_trabajadores["EDAD"] = [
+            calcular_edad_adulto(fn, hoy) if parsear_fecha_segura(fn) else ed
+            for fn, ed in zip(df_trabajadores["FECHA DE NACIMIENTO"], df_trabajadores["EDAD"])
+        ]
+
+    if not df_laboral.empty:
+        for col in ["APELLIDOS", "NOMBRES", "MODALIDAD CONTRACTUAL", "DIAS LABORALES", "HORARIO"]:
+            df_laboral[col] = (
+                df_laboral[col]
+                .fillna("")
+                .astype(str)
+                .replace({"NAN": "", "nan": "", "None": ""})
+                .str.strip()
+                .str.upper()
+            )
+        df_laboral["REMUNERACIÓN PERCIBIDA"] = limpiar_moneda_serie(df_laboral["REMUNERACIÓN PERCIBIDA"])
+        for col_f in ["FECHA INGRESO", "FECHA DE SALIDA"]:
+            dt_lab = pd.to_datetime(df_laboral[col_f], errors="coerce")
+            df_laboral[col_f] = dt_lab.dt.strftime("%Y-%m-%d").fillna("")
+        df_laboral["DURACIÓN DEL CONTRATO "] = [
+            calcular_duracion_contrato(fi, fs) or str(dur).strip()
+            for fi, fs, dur in zip(
+                df_laboral["FECHA INGRESO"],
+                df_laboral["FECHA DE SALIDA"],
+                df_laboral["DURACIÓN DEL CONTRATO "],
+            )
+        ]
+        df_laboral["ESTADO_CONTRATO"] = [
+            "FINALIZADO" if (parsear_fecha_segura(fs) is not None and hoy > parsear_fecha_segura(fs)) else "VIGENTE"
+            for fs in df_laboral["FECHA DE SALIDA"]
         ]
 
     df_maestro = procesar_estado_financiero(df_alumnos, df_pagos, df_catalogo)
     if not df_maestro.empty:
-        df_maestro["_BUSQ_INDEX"] = construir_indice_busqueda(df_maestro, ["DNI", "APELLIDOS", "NOMBRES"])
+        df_maestro["_BUSQ_INDEX"] = construir_indice_busqueda(
+            df_maestro,
+            [
+                "DNI_MENOR", "APELLIDOS_MENOR", "NOMBRES_MENOR",
+                "DNI_APODERADO", "APELLIDOS_APODERADO", "NOMBRES_APODERADO",
+                "CELULAR_APODERADO",
+            ],
+        )
 
-    df_record = construir_record_academico(df_alumnos, df_modulos, df_malla)
+    df_record = construir_historial_consolidado(df_alumnos, df_historial)
     if not df_record.empty:
-        df_record["_BUSQ_INDEX"] = construir_indice_busqueda(df_record, ["DNI", "APELLIDOS", "NOMBRES"])
+        df_record["_BUSQ_INDEX"] = construir_indice_busqueda(
+            df_record,
+            ["DNI_MENOR", "APELLIDOS_MENOR", "NOMBRES_MENOR", "APODERADO", "CELULAR_APODERADO"],
+        )
 
-    return df_alumnos, df_pagos, df_modulos, df_catalogo, df_malla, tiene_hoja_malla, df_maestro, df_record
+    return (
+        df_alumnos,
+        df_historial,
+        df_pagos,
+        df_catalogo,
+        df_trabajadores,
+        df_laboral,
+        df_maestro,
+        df_record,
+    )
 
 
-def sincronizar_record_en_sheets(df_record):
-    try:
-        cols_export = [c for c in df_record.columns if c not in ("AVANCE_NUM", "_BUSQ_INDEX")]
-        conn.update(worksheet="RECORD_ACADEMICO", data=df_record[cols_export])
-    except Exception:
-        pass
-
-
+# ==============================================================================
+# CABECERA PRINCIPAL Y NAVEGACIÓN
+# ==============================================================================
 head_left, head_right = st.columns([5, 1.3])
-head_left.title("🎓SICAF - Instituto Rosa & Estilismo")
+head_left.title("🧸 SIGAE — Centro de Estimulación Temprana Explora")
 with head_right:
     st.write("")
-    if st.button("🔄 Sincronizar Datos", use_container_width=True, help="Recarga los últimos cambios desde Google Sheets"):
+    if st.button(
+        "🔄 Sincronizar Datos",
+        use_container_width=True,
+        help="Recarga los últimos cambios desde Google Sheets",
+    ):
         st.cache_data.clear()
         st.rerun()
 
 (
     df_alumnos,
+    df_historial,
     df_pagos,
-    df_modulos,
     df_catalogo,
-    df_malla,
-    tiene_hoja_malla,
+    df_trabajadores,
+    df_laboral,
     df_maestro,
     df_record,
 ) = obtener_datos_sistema()
@@ -686,32 +959,40 @@ cat_activos = (
     if not df_catalogo.empty
     else df_catalogo
 )
-lista_cursos_catalogo = sorted(
-    set(cat_activos["CURSO"].dropna().tolist()) | set(df_maestro["CURSO"].dropna().tolist())
-)
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
+lista_programas_catalogo = sorted(
+    set(LISTA_PROGRAMAS_BASE)
+    | (set(cat_activos["PROGRAMA"].dropna().tolist()) if not cat_activos.empty else set())
+    | (set(df_maestro["PROGRAMA"].dropna().tolist()) if not df_maestro.empty else set())
+)
+lista_programas_catalogo = [p for p in lista_programas_catalogo if p]
+
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
     "📋 Vista General y Matrícula",
-    "💰 Estado Financiero",
+    "💰 Estado Financiero y Balance",
     "🧾 Registrar Pagos",
-    "📚 Récord Académico y Módulos",
-    "🏫 Cursos Disponibles y Carreras",
+    "👶 Historial Educativo y Progresión",
+    "🏫 Programas y Secciones",
+    "👩‍🏫 Personal y Planilla (RR.HH.)",
 ])
 
 
 # ==============================================================================
-# PESTAÑA 1: VISTA GENERAL + MATRÍCULA (NUEVO / PASA DE MÓDULO / PARALELO) + PRÓRROGAS
+# PESTAÑA 1: VISTA GENERAL + MATRÍCULA (NUEVO / AVANZA ETAPA / PARALELO)
 # ==============================================================================
 @_fragment
 def render_tab1():
-    activos = df_maestro[df_maestro["ESTADO_ACADEMICO"] == "EN CURSO"]
-    al_dia = activos[activos["ESTADO_FINANCIERO"] == "AL DÍA"]
-    atrasados = activos[activos["ESTADO_FINANCIERO"] == "ATRASADO"]
-    por_iniciar = df_maestro[df_maestro["ESTADO_ACADEMICO"] == "POR INICIAR"]
-    retirados = df_maestro[df_maestro["ESTADO_ACADEMICO"] == "RETIRADO"]
+    if df_maestro.empty:
+        activos = al_dia = atrasados = por_iniciar = retirados = df_maestro
+    else:
+        activos = df_maestro[df_maestro["ESTADO_ACADEMICO"] == "EN CURSO"]
+        al_dia = activos[activos["ESTADO_FINANCIERO"] == "AL DÍA"]
+        atrasados = activos[activos["ESTADO_FINANCIERO"] == "ATRASADO"]
+        por_iniciar = df_maestro[df_maestro["ESTADO_ACADEMICO"] == "POR INICIAR"]
+        retirados = df_maestro[df_maestro["ESTADO_ACADEMICO"] == "RETIRADO"]
 
     c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Alumnos En Curso", len(activos))
+    c1.metric("Niños En Curso", len(activos))
     c2.metric("Activos Al Día", len(al_dia))
     c3.metric("Activos Atrasados", len(atrasados))
     c4.metric("Por Iniciar", len(por_iniciar))
@@ -720,82 +1001,94 @@ def render_tab1():
     st.divider()
 
     f1, f2, f3, f4, f5 = st.columns(5)
-    carreras_disp = ["TODAS"] + sorted(df_maestro["CARRERA"].dropna().unique().tolist())
-    sel_carrera = f1.selectbox("Carrera / Modalidad", carreras_disp, key="t1_car")
+    modalidades_disp = ["TODAS", "CON ACOMPAÑAMIENTO", "INDEPENDIENTE"]
+    sel_modalidad = f1.selectbox("Modalidad", modalidades_disp, key="t1_mod")
 
-    sel_curso = f2.selectbox("Curso / Módulo", ["TODOS"] + lista_cursos_catalogo, key="t1_cur")
+    sel_programa = f2.selectbox("Programa Explora", ["TODOS"] + lista_programas_catalogo, key="t1_prog")
 
-    if sel_curso != "TODOS":
-        secs_cat = cat_activos[cat_activos["CURSO"] == sel_curso]["SECCION"].tolist()
-        secs_alu = df_maestro[df_maestro["CURSO"] == sel_curso]["SECCION"].tolist()
+    if sel_programa != "TODOS":
+        secs_cat = cat_activos[cat_activos["PROGRAMA"] == sel_programa]["SECCION"].tolist() if not cat_activos.empty else []
+        secs_alu = df_maestro[df_maestro["PROGRAMA"] == sel_programa]["SECCION"].tolist() if not df_maestro.empty else []
         secciones_disp = ["TODAS"] + sorted(set(secs_cat + secs_alu))
     else:
-        secciones_disp = ["TODAS"] + sorted(
-            set(cat_activos["SECCION"].tolist() + df_maestro["SECCION"].tolist())
-        )
+        secs_cat = cat_activos["SECCION"].tolist() if not cat_activos.empty else []
+        secs_alu = df_maestro["SECCION"].tolist() if not df_maestro.empty else []
+        secciones_disp = ["TODAS"] + sorted(set(secs_cat + secs_alu))
 
-    sel_seccion = f3.selectbox("Sección (A1, B1, C1...)", secciones_disp, key="t1_sec")
+    sel_seccion = f3.selectbox("Sección (A1, B1...)", secciones_disp, key="t1_sec")
 
-    estados_acad = ["TODOS"] + sorted(df_maestro["ESTADO_ACADEMICO"].dropna().unique().tolist())
+    estados_acad = ["TODOS", "EN CURSO", "POR INICIAR", "CULMINADO", "EN RESERVA", "RETIRADO"]
     sel_est_acad = f4.selectbox("Estado Académico", estados_acad, key="t1_est")
 
-    busqueda = normalizar_texto(f5.text_input("Buscar Apellido, Nombre o DNI", key="t1_busq"))
+    busqueda = normalizar_texto(
+        f5.text_input("Buscar Menor o Apoderado (DNI / Nombre)", key="t1_busq")
+    )
 
-    if sel_curso != "TODOS" and sel_seccion != "TODAS" and not cat_activos.empty:
+    if sel_programa != "TODOS" and sel_seccion != "TODAS" and not cat_activos.empty:
         info_sec = cat_activos[
-            (cat_activos["CURSO"] == sel_curso) & (cat_activos["SECCION"] == sel_seccion)
+            (cat_activos["PROGRAMA"] == sel_programa) & (cat_activos["SECCION"] == sel_seccion)
         ]
         if not info_sec.empty:
             s_row = info_sec.iloc[0]
-            f_ini_txt = str(s_row.get("FECHA_INICIO", "")).strip()
-            extra_ini = f" | **Inicio:** {f_ini_txt}" if f_ini_txt and f_ini_txt != "NAN" else ""
+            f_ini_txt = str(s_row.get("FECHA INICIO", "")).strip()
+            extra_ini = f" | **Inicio:** {f_ini_txt}" if f_ini_txt else ""
+            aux_txt = f" | **Auxiliar:** {s_row['AUXILIAR']}" if s_row.get("AUXILIAR") else ""
             st.info(
-                f"📌 **{sel_curso} — Sección {sel_seccion} ({s_row['ESTADO']})** | "
-                f"**Turno:** {s_row['TURNO']} | **Días:** {s_row['DIAS']} | "
-                f"**Horario:** {s_row['HORARIO']} | **Docente:** {s_row['DOCENTE'] or 'POR ASIGNAR'}{extra_ini}"
+                f"🧸 **{sel_programa} ({s_row.get('RANGO DE EDAD', '')}) — Sección {sel_seccion} [{s_row['ESTADO']}]** | "
+                f"**Modalidad:** {s_row.get('MODALIDAD', '')} | **Turno:** {s_row['TURNO']} ({s_row['DIAS']} | {s_row['HORARIO']}) | "
+                f"**Docente:** {s_row['DOCENTE'] or 'POR ASIGNAR'}{aux_txt}{extra_ini}"
             )
 
-    df_filtrado = df_maestro
-    if sel_carrera != "TODAS":
-        df_filtrado = df_filtrado[df_filtrado["CARRERA"] == sel_carrera]
-    if sel_curso != "TODOS":
-        df_filtrado = df_filtrado[df_filtrado["CURSO"] == sel_curso]
-    if sel_seccion != "TODAS":
-        df_filtrado = df_filtrado[df_filtrado["SECCION"] == sel_seccion]
-    if sel_est_acad != "TODOS":
-        df_filtrado = df_filtrado[df_filtrado["ESTADO_ACADEMICO"] == sel_est_acad]
-    if busqueda:
-        df_filtrado = df_filtrado[df_filtrado["_BUSQ_INDEX"].str.contains(busqueda, regex=False, na=False)]
+    if not df_maestro.empty:
+        df_filtrado = df_maestro
+        if sel_modalidad != "TODAS" and "MODALIDAD" in df_filtrado.columns:
+            df_filtrado = df_filtrado[df_filtrado["MODALIDAD"] == sel_modalidad]
+        if sel_programa != "TODOS":
+            df_filtrado = df_filtrado[df_filtrado["PROGRAMA"] == sel_programa]
+        if sel_seccion != "TODAS":
+            df_filtrado = df_filtrado[df_filtrado["SECCION"] == sel_seccion]
+        if sel_est_acad != "TODOS":
+            df_filtrado = df_filtrado[df_filtrado["ESTADO_ACADEMICO"] == sel_est_acad]
+        if busqueda:
+            df_filtrado = df_filtrado[df_filtrado["_BUSQ_INDEX"].str.contains(busqueda, regex=False, na=False)]
 
-    cols_vista = [
-        "DNI", "APELLIDOS", "NOMBRES", "CELULAR", "CARRERA",
-        "CURSO", "SECCION", "TURNO", "DOCENTE", "FECHA_INGRESO",
-        "ESTADO_ACADEMICO", "ESTADO_FINANCIERO",
-    ]
-    st.dataframe(
-        aplicar_estilo_estados(df_filtrado[cols_vista]),
-        use_container_width=True,
-        hide_index=True,
-    )
+        cols_vista = [
+            "DNI_MENOR", "APELLIDOS_MENOR", "NOMBRES_MENOR", "EDAD",
+            "DNI_APODERADO", "APELLIDOS_APODERADO", "NOMBRES_APODERADO", "CELULAR_APODERADO",
+            "PROGRAMA", "SECCION", "MODALIDAD", "DOCENTE", "AUXILIAR",
+            "ESTADO_ACADEMICO", "ESTADO_FINANCIERO",
+        ]
+        cols_vista = [c for c in cols_vista if c in df_filtrado.columns]
+        st.dataframe(
+            aplicar_estilo_estados(df_filtrado[cols_vista]),
+            use_container_width=True,
+            hide_index=True,
+        )
+    else:
+        st.info("Aún no hay niños matriculados en la hoja ALUMNOS. Utiliza el formulario inferior para registrar la primera matrícula.")
 
     col_add, col_edit = st.columns(2)
 
     with col_add:
-        with st.expander("➕ Matricular Alumno (Nuevo / Pasa de Módulo / Paralelo)", expanded=False):
+        with st.expander("➕ Matricular Menor (Nuevo / Avanza Etapa / Paralelo)", expanded=False):
             tipo_matricula = st.radio(
                 "Tipo de Matrícula",
                 [
                     "🆕 Alumno Nuevo",
-                    "🎓 Alumno Antiguo (Pasa de Módulo)",
-                    "🔀 Alumno Antiguo (Módulo en Paralelo)",
+                    "🎓 Alumno Antiguo (Pasa de Programa)",
+                    "🔀 Alumno Antiguo (Taller / Programa en Paralelo)",
                 ],
                 horizontal=True,
                 key="tipo_mat_radio",
             )
 
             if tipo_matricula == "🆕 Alumno Nuevo":
-                m_curso = st.selectbox("1. Selecciona el Curso", lista_cursos_catalogo, key="mat_curso")
-                secs_disponibles = cat_activos[cat_activos["CURSO"] == m_curso]
+                m_programa = st.selectbox("1. Selecciona el Programa Explora", lista_programas_catalogo, key="mat_prog")
+                secs_disponibles = (
+                    cat_activos[cat_activos["PROGRAMA"] == m_programa]
+                    if not cat_activos.empty
+                    else pd.DataFrame()
+                )
 
                 fecha_inicio_sec = None
                 if not secs_disponibles.empty:
@@ -806,65 +1099,77 @@ def render_tab1():
                     sel_sec_label = st.selectbox("2. Selecciona la Sección", list(opciones_sec.keys()), key="mat_sec")
                     datos_sec = opciones_sec[sel_sec_label]
                     m_seccion = datos_sec["SECCION"]
-                    m_turno_completo = f"{datos_sec['TURNO']} ({datos_sec['DIAS']} | {datos_sec['HORARIO']})"
-                    fecha_inicio_sec = parsear_fecha_segura(datos_sec.get("FECHA_INICIO"))
+                    fecha_inicio_sec = parsear_fecha_segura(datos_sec.get("FECHA INICIO"))
                 else:
-                    m_seccion = st.text_input("2. Sección (ej. A1, B1, C1)").strip().upper()
-                    m_turno_completo = st.text_input("Turno y Horario").strip().upper()
+                    m_seccion = st.text_input("2. Sección (ej. A1, B1)").strip().upper()
 
                 with st.form("form_nuevo_alumno", clear_on_submit=True):
-                    d1, d2 = st.columns(2)
-                    n_dni = d1.text_input("N° de DNI (8 dígitos)").strip()
-                    n_celular = d2.text_input("Celular").strip()
+                    st.markdown("**👨‍👩‍👧 Datos del Apoderado**")
+                    ap1, ap2 = st.columns(2)
+                    n_dni_apo = ap1.text_input("DNI del Apoderado (8 dígitos)").strip()
+                    n_cel_apo = ap2.text_input("Celular del Apoderado").strip()
 
-                    n1, n2 = st.columns(2)
-                    n_apellidos = n1.text_input("Apellidos").strip().upper()
-                    n_nombres = n2.text_input("Nombres").strip().upper()
+                    ap3, ap4 = st.columns(2)
+                    n_ape_apo = ap3.text_input("Apellidos del Apoderado").strip().upper()
+                    n_nom_apo = ap4.text_input("Nombres del Apoderado").strip().upper()
 
-                    c_car, c_ing = st.columns(2)
-                    default_car_idx = 2 if "BARBER" in normalizar_texto(m_curso) else 0
-                    n_carrera = c_car.selectbox(
-                        "Carrera o Modalidad",
-                        ["COSMETOLOGIA", "COSMETRIA", "BARBERIA", "LIBRE"],
-                        index=default_car_idx,
+                    st.markdown("**👶 Datos del Menor**")
+                    mn1, mn2 = st.columns(2)
+                    n_dni_men = mn1.text_input("DNI del Menor (8 dígitos)").strip()
+                    n_fnac_men = mn2.date_input(
+                        "Fecha de Nacimiento del Menor",
+                        value=datetime.date.today() - datetime.timedelta(days=365),
+                        min_value=datetime.date(2018, 1, 1),
+                        max_value=datetime.date.today(),
                     )
-                    n_fecha_ing = c_ing.date_input("Fecha de Ingreso (Registro / Adelanto)", value=datetime.date.today())
+
+                    mn3, mn4 = st.columns(2)
+                    n_ape_men = mn3.text_input("Apellidos del Menor").strip().upper()
+                    n_nom_men = mn4.text_input("Nombres del Menor").strip().upper()
+
+                    st.markdown("**💳 Condiciones de Matrícula y Pago**")
+                    c_ing, c_frec = st.columns(2)
+                    n_fecha_ing = c_ing.date_input("Fecha de Ingreso / Matrícula", value=datetime.date.today())
+                    n_frecuencia = c_frec.selectbox("Frecuencia de Pago", ["MENSUAL", "TRIMESTRAL", "SEMESTRAL"])
 
                     f_1, f_2, f_3 = st.columns(3)
-                    n_frecuencia = f_1.selectbox("Frecuencia de Pago", ["MENSUAL", "TRIMESTRAL", "SEMESTRAL"])
-                    n_cuota = f_2.number_input("Cuota Pactada (S/)", min_value=0.0, value=250.0, step=10.0)
-                    default_meses = 7 if "BARBER" in normalizar_texto(m_curso) else 4
-                    n_cuotas_pagar = f_3.number_input("Cuotas / Meses Base", min_value=1, value=default_meses, step=1)
-
+                    n_cuota = f_1.number_input("Cuota Pactada (S/)", min_value=0.0, value=250.0, step=10.0)
+                    n_cuotas_pagar = f_2.number_input("Cuotas / Meses Pactados", min_value=1, value=2, step=1)
                     default_primer_pago = fecha_inicio_sec if fecha_inicio_sec is not None else datetime.date.today()
-                    n_primer_pago = st.date_input("Fecha de Primer Pago / Inicio", value=default_primer_pago)
+                    n_primer_pago = f_3.date_input("Fecha de Primer Pago / Inicio", value=default_primer_pago)
 
-                    n_modulos_previos = st.multiselect(
-                        "Si es Carrera: Módulos ya llevados previamente (opcional)",
-                        MODULOS_CARRERA_BASE,
+                    n_programas_previos = st.multiselect(
+                        "Programas Explora llevados previamente por el menor (opcional)",
+                        LISTA_PROGRAMAS_BASE,
                     )
 
                     if st.form_submit_button("✅ Guardar Matrícula"):
-                        if not n_dni or not n_apellidos or not n_nombres or not m_seccion:
-                            st.error("Completa DNI, Apellidos, Nombres y Sección.")
-                        elif n_dni.zfill(8) in df_alumnos["DNI"].values:
+                        if not n_dni_apo or not n_ape_apo or not n_dni_men or not n_ape_men or not n_nom_men or not m_seccion:
+                            st.error("Completa los datos obligatorios del Apoderado, del Menor y la Sección.")
+                        elif not df_alumnos.empty and n_dni_men.zfill(8) in df_alumnos["DNI_MENOR"].values:
                             st.warning(
-                                "Ese DNI ya existe en la base de datos. Selecciona arriba "
-                                "'🎓 Alumno Antiguo (Pasa de Módulo)' o '🔀 Alumno Antiguo (Módulo en Paralelo)'."
+                                "El DNI del menor ya existe en la base de datos. Selecciona arriba "
+                                "'🎓 Alumno Antiguo (Pasa de Programa)' o '🔀 Alumno Antiguo (Taller / Programa en Paralelo)'."
                             )
                         else:
-                            dni_fmt = n_dni.zfill(8)
+                            dni_apo_fmt = n_dni_apo.zfill(8)
+                            dni_men_fmt = n_dni_men.zfill(8)
+                            edad_str = calcular_edad_menor(n_fnac_men)
                             f_ref_inicio = fecha_inicio_sec if fecha_inicio_sec is not None else n_primer_pago
                             est_acad_inicial = "POR INICIAR" if datetime.date.today() < f_ref_inicio else "EN CURSO"
+
                             nuevo_reg = pd.DataFrame([{
-                                "DNI": dni_fmt,
-                                "APELLIDOS": n_apellidos,
-                                "NOMBRES": n_nombres,
-                                "CELULAR": n_celular,
-                                "CARRERA": n_carrera,
-                                "CURSO": m_curso,
+                                "DNI_APODERADO": dni_apo_fmt,
+                                "APELLIDOS_APODERADO": n_ape_apo,
+                                "NOMBRES_APODERADO": n_nom_apo,
+                                "CELULAR_APODERADO": n_cel_apo,
+                                "DNI_MENOR": dni_men_fmt,
+                                "APELLIDOS_MENOR": n_ape_men,
+                                "NOMBRES_MENOR": n_nom_men,
+                                "FECHA_NACIMIENTO": n_fnac_men.strftime("%Y-%m-%d"),
+                                "EDAD": edad_str,
+                                "PROGRAMA": m_programa,
                                 "SECCION": m_seccion,
-                                "TURNO": m_turno_completo,
                                 "FECHA_INGRESO": n_fecha_ing.strftime("%Y-%m-%d"),
                                 "ESTADO_ACADEMICO": est_acad_inicial,
                                 "FRECUENCIA_PAGO": n_frecuencia,
@@ -873,58 +1178,68 @@ def render_tab1():
                                 "FECHA_PRIMER_PAGO": n_primer_pago.strftime("%Y-%m-%d"),
                             }])
                             df_actualizado = pd.concat([df_alumnos, nuevo_reg], ignore_index=True)
-                            conn.update(worksheet="ALUMNOS", data=df_actualizado)
+                            guardar_alumnos_gsheets(df_actualizado)
 
-                            df_mod_upd = df_modulos.copy()
-                            if n_modulos_previos:
-                                nuevos_mods = [
+                            if n_programas_previos:
+                                nuevos_hist = [
                                     {
-                                        "DNI": dni_fmt,
-                                        "APELLIDOS": n_apellidos,
-                                        "NOMBRES": n_nombres,
-                                        "CARRERA": n_carrera,
-                                        "MODULO_LLEVADO": mod,
-                                        "ESTADO_MODULO": "CULMINADO",
-                                        "FECHA_REGISTRO": datetime.date.today().strftime("%Y-%m-%d"),
+                                        "DNI": dni_men_fmt,
+                                        "APELLIDOS": n_ape_men,
+                                        "NOMBRES": n_nom_men,
+                                        "PROGRAMA": prog,
+                                        "ESTADO DEL PROGRAMA": "CULMINADO",
+                                        "FECHA REGISTRO": datetime.date.today().strftime("%Y-%m-%d"),
                                     }
-                                    for mod in n_modulos_previos
+                                    for prog in n_programas_previos
                                 ]
-                                df_mod_upd = pd.concat([df_mod_upd, pd.DataFrame(nuevos_mods)], ignore_index=True)
-                                conn.update(worksheet="MODULOS_LLEVADOS", data=df_mod_upd)
+                                df_hist_upd = pd.concat([df_historial, pd.DataFrame(nuevos_hist)], ignore_index=True)
+                                conn.update(worksheet="HISTORIAL EDUCATIVO", data=df_hist_upd)
 
-                            sincronizar_record_en_sheets(
-                                construir_record_academico(df_actualizado, df_mod_upd, df_malla)
-                            )
                             st.cache_data.clear()
-                            st.success(f"Matriculado: {n_apellidos}, {n_nombres} en {m_curso} ({m_seccion}).")
+                            st.success(f"Matriculado: {n_ape_men}, {n_nom_men} ({edad_str}) en {m_programa} ({m_seccion}).")
                             st.rerun()
 
-            elif tipo_matricula == "🎓 Alumno Antiguo (Pasa de Módulo)":
+            elif tipo_matricula == "🎓 Alumno Antiguo (Pasa de Programa)":
                 if df_alumnos.empty:
-                    st.warning("No hay alumnos registrados todavía.")
+                    st.warning("No hay niños registrados todavía.")
                 else:
                     opciones_ant = {
-                        f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} | Actual: {r['CURSO']} ({r['SECCION']}) [{r['ESTADO_ACADEMICO']}]": idx
-                        for idx, r in df_alumnos.sort_values(["APELLIDOS", "NOMBRES"]).iterrows()
+                        f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']} | Actual: {r['PROGRAMA']} ({r['SECCION']}) [{r['ESTADO_ACADEMICO']}]": idx
+                        for idx, r in df_alumnos.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"]).iterrows()
                     }
                     sel_ant_lbl = st.selectbox(
-                        "🔍 Busca por DNI, Apellidos o Nombres (elige el módulo que avanza)",
+                        "🔍 Busca al menor por DNI o Apellidos (elige el registro que avanza de etapa)",
                         list(opciones_ant.keys()),
                         key="ant_buscar_alu",
                     )
                     idx_ant = opciones_ant[sel_ant_lbl]
                     row_ant = df_alumnos.loc[idx_ant]
-                    dni_ant = row_ant["DNI"]
+                    dni_ant = row_ant["DNI_MENOR"]
+                    edad_ant = calcular_edad_menor(row_ant["FECHA_NACIMIENTO"]) or row_ant["EDAD"]
+                    prog_sugerido = sugerir_programa_por_edad(row_ant["FECHA_NACIMIENTO"])
 
-                    cel_clean = str(row_ant.get("CELULAR", "")).replace(".0", "").strip()
                     st.info(
-                        f"👤 **{row_ant['APELLIDOS']}, {row_ant['NOMBRES']}** (DNI: `{dni_ant}` | Cel: `{cel_clean or 'S/N'}`)\n\n"
-                        f"**Carrera:** {row_ant['CARRERA']} | **Módulo que avanza:** {row_ant['CURSO']} ({row_ant['SECCION']}) — "
-                        f"**Estado:** {row_ant['ESTADO_ACADEMICO']} | **Meses acumulados:** {int(row_ant['CUOTAS_A_PAGAR'])}"
+                        f"👶 **{row_ant['APELLIDOS_MENOR']}, {row_ant['NOMBRES_MENOR']}** (DNI: `{dni_ant}` | Edad actual: `{edad_ant}`)\\n\\n"
+                        f"👨‍👩‍👧 **Apoderado:** {row_ant['APELLIDOS_APODERADO']}, {row_ant['NOMBRES_APODERADO']} (Cel: `{row_ant['CELULAR_APODERADO'] or 'S/N'}`)\\n\\n"
+                        f"**Programa que culmina:** {row_ant['PROGRAMA']} ({row_ant['SECCION']}) | **Sugerido por edad:** `{prog_sugerido}`"
                     )
 
-                    ant_curso = st.selectbox("1. Nuevo Módulo / Curso a llevar", lista_cursos_catalogo, key="ant_curso")
-                    secs_ant = cat_activos[cat_activos["CURSO"] == ant_curso]
+                    idx_default_prog = (
+                        lista_programas_catalogo.index(prog_sugerido)
+                        if prog_sugerido in lista_programas_catalogo
+                        else 0
+                    )
+                    ant_programa = st.selectbox(
+                        "1. Nuevo Programa Explora a llevar",
+                        lista_programas_catalogo,
+                        index=idx_default_prog,
+                        key="ant_prog",
+                    )
+                    secs_ant = (
+                        cat_activos[cat_activos["PROGRAMA"] == ant_programa]
+                        if not cat_activos.empty
+                        else pd.DataFrame()
+                    )
                     if not secs_ant.empty:
                         op_sec_ant = {
                             f"{r['SECCION']} [{r['ESTADO']}] — {r['TURNO']} ({r['DIAS']} | {r['HORARIO']}) - Prof. {r['DOCENTE'] or 'Por asignar'}": r
@@ -933,185 +1248,162 @@ def render_tab1():
                         sel_s_ant = st.selectbox("2. Selecciona la Sección", list(op_sec_ant.keys()), key="ant_sec")
                         d_s_ant = op_sec_ant[sel_s_ant]
                         ant_seccion = d_s_ant["SECCION"]
-                        ant_turno = f"{d_s_ant['TURNO']} ({d_s_ant['DIAS']} | {d_s_ant['HORARIO']})"
-                        ant_f_ini = parsear_fecha_segura(d_s_ant.get("FECHA_INICIO")) or datetime.date.today()
+                        ant_f_ini = parsear_fecha_segura(d_s_ant.get("FECHA INICIO")) or datetime.date.today()
                     else:
-                        ant_seccion = st.text_input("2. Sección (ej. A1, B1, C1)", key="ant_sec_txt").strip().upper()
-                        ant_turno = st.text_input("Turno y Horario", key="ant_turno_txt").strip().upper()
+                        ant_seccion = st.text_input("2. Sección (ej. A1, B1)", key="ant_sec_txt").strip().upper()
                         ant_f_ini = datetime.date.today()
 
                     with st.form("form_alumno_antiguo", clear_on_submit=False):
-                        ac1, ac2 = st.columns(2)
-                        carreras_lista = ["COSMETOLOGIA", "COSMETRIA", "BARBERIA", "LIBRE"]
-                        car_act_str = str(row_ant["CARRERA"]).strip().upper()
-                        idx_car_ant = carreras_lista.index(car_act_str) if car_act_str in carreras_lista else 0
-                        ant_carrera = ac1.selectbox("Carrera / Modalidad", carreras_lista, index=idx_car_ant)
-
+                        ac1, ac2, ac3 = st.columns(3)
                         frec_lista = ["MENSUAL", "TRIMESTRAL", "SEMESTRAL"]
                         frec_act_str = str(row_ant.get("FRECUENCIA_PAGO", "MENSUAL")).strip().upper()
                         idx_frec_ant = frec_lista.index(frec_act_str) if frec_act_str in frec_lista else 0
-                        ant_frecuencia = ac2.selectbox("Frecuencia de Pago", frec_lista, index=idx_frec_ant)
+                        ant_frecuencia = ac1.selectbox("Frecuencia de Pago", frec_lista, index=idx_frec_ant)
 
-                        ac3, ac4 = st.columns(2)
                         cuota_default_ant = float(row_ant["CUOTA_PACTADA"]) if float(row_ant["CUOTA_PACTADA"]) > 0 else 250.0
-                        ant_cuota = ac3.number_input("Cuota del Nuevo Módulo (S/)", min_value=0.0, value=cuota_default_ant, step=10.0)
-                        default_meses_ant = 7 if "BARBER" in normalizar_texto(ant_curso) else 4
-                        ant_meses = ac4.number_input("Meses del Nuevo Módulo", min_value=1, value=default_meses_ant, step=1)
+                        ant_cuota = ac2.number_input("Cuota del Nuevo Programa (S/)", min_value=0.0, value=cuota_default_ant, step=10.0)
+                        ant_meses = ac3.number_input("Meses / Cuotas a Sumar", min_value=1, value=2, step=1)
 
-                        ant_fecha_inicio = st.date_input("Fecha de Inicio del Nuevo Módulo", value=ant_f_ini)
-
-                        cerrar_mod_previo = st.checkbox(
-                            f"Marcar '{row_ant['CURSO']}' como CULMINADO en su Récord Académico",
+                        ant_fecha_inicio = st.date_input("Fecha de Inicio del Nuevo Programa", value=ant_f_ini)
+                        cerrar_prog_previo = st.checkbox(
+                            f"Marcar '{row_ant['PROGRAMA']}' como CULMINADO en el Historial Educativo",
                             value=(str(row_ant["ESTADO_ACADEMICO"]).strip().upper() in ("EN CURSO", "CULMINADO")),
                         )
 
-                        if st.form_submit_button("✅ Matricular en Nuevo Módulo"):
+                        if st.form_submit_button("✅ Matricular en Siguiente Programa"):
                             if not ant_seccion:
-                                st.error("Indica la sección del nuevo módulo.")
+                                st.error("Indica la sección del nuevo programa.")
                             else:
-                                df_mod_upd = df_modulos.copy()
-                                curso_prev_upper = str(row_ant["CURSO"]).strip().upper()
-                                if cerrar_mod_previo and curso_prev_upper and curso_prev_upper != ant_curso:
+                                df_hist_upd = df_historial.copy()
+                                prog_prev_upper = str(row_ant["PROGRAMA"]).strip().upper()
+                                if cerrar_prog_previo and prog_prev_upper and prog_prev_upper != ant_programa:
                                     ya_culm = (
-                                        not df_mod_upd.empty
+                                        not df_hist_upd.empty
                                         and (
-                                            (df_mod_upd["DNI"] == dni_ant)
-                                            & (df_mod_upd["MODULO_LLEVADO"] == curso_prev_upper)
-                                            & (df_mod_upd["ESTADO_MODULO"] == "CULMINADO")
+                                            (df_hist_upd["DNI"] == dni_ant)
+                                            & (df_hist_upd["PROGRAMA"] == prog_prev_upper)
+                                            & (df_hist_upd["ESTADO DEL PROGRAMA"] == "CULMINADO")
                                         ).any()
                                     )
                                     if not ya_culm:
                                         fila_culm = pd.DataFrame([{
                                             "DNI": dni_ant,
-                                            "APELLIDOS": row_ant["APELLIDOS"],
-                                            "NOMBRES": row_ant["NOMBRES"],
-                                            "CARRERA": ant_carrera,
-                                            "MODULO_LLEVADO": curso_prev_upper,
-                                            "ESTADO_MODULO": "CULMINADO",
-                                            "FECHA_REGISTRO": datetime.date.today().strftime("%Y-%m-%d"),
+                                            "APELLIDOS": row_ant["APELLIDOS_MENOR"],
+                                            "NOMBRES": row_ant["NOMBRES_MENOR"],
+                                            "PROGRAMA": prog_prev_upper,
+                                            "ESTADO DEL PROGRAMA": "CULMINADO",
+                                            "FECHA REGISTRO": datetime.date.today().strftime("%Y-%m-%d"),
                                         }])
-                                        df_mod_upd = pd.concat([df_mod_upd, fila_culm], ignore_index=True)
-                                        conn.update(worksheet="MODULOS_LLEVADOS", data=df_mod_upd)
+                                        df_hist_upd = pd.concat([df_hist_upd, fila_culm], ignore_index=True)
+                                        conn.update(worksheet="HISTORIAL EDUCATIVO", data=df_hist_upd)
 
                                 df_alu_upd = df_alumnos.copy()
                                 est_nuevo = "POR INICIAR" if datetime.date.today() < ant_fecha_inicio else "EN CURSO"
-                                df_alu_upd.at[idx_ant, "CARRERA"] = ant_carrera
-                                df_alu_upd.at[idx_ant, "CURSO"] = ant_curso
+                                df_alu_upd.at[idx_ant, "EDAD"] = edad_ant
+                                df_alu_upd.at[idx_ant, "PROGRAMA"] = ant_programa
                                 df_alu_upd.at[idx_ant, "SECCION"] = ant_seccion
-                                df_alu_upd.at[idx_ant, "TURNO"] = ant_turno
                                 df_alu_upd.at[idx_ant, "ESTADO_ACADEMICO"] = est_nuevo
                                 df_alu_upd.at[idx_ant, "FRECUENCIA_PAGO"] = ant_frecuencia
                                 df_alu_upd.at[idx_ant, "CUOTA_PACTADA"] = float(ant_cuota)
                                 df_alu_upd.at[idx_ant, "CUOTAS_A_PAGAR"] = int(row_ant["CUOTAS_A_PAGAR"]) + int(ant_meses)
-                                conn.update(worksheet="ALUMNOS", data=df_alu_upd)
+                                guardar_alumnos_gsheets(df_alu_upd)
 
-                                sincronizar_record_en_sheets(
-                                    construir_record_academico(df_alu_upd, df_mod_upd, df_malla)
-                                )
                                 st.cache_data.clear()
                                 st.success(
-                                    f"Alumno antiguo {row_ant['APELLIDOS']}, {row_ant['NOMBRES']} "
-                                    f"avanzó a {ant_curso} ({ant_seccion}) — Estado: {est_nuevo}."
+                                    f"Menor {row_ant['APELLIDOS_MENOR']}, {row_ant['NOMBRES_MENOR']} "
+                                    f"avanzó a {ant_programa} ({ant_seccion}) — Estado: {est_nuevo}."
                                 )
                                 st.rerun()
 
             else:
-                # 🔀 ALUMNO ANTIGUO (MÓDULO EN PARALELO: MANTIENE SU MÓDULO ACTUAL ACTIVO)
                 if df_alumnos.empty:
-                    st.warning("No hay alumnos registrados todavía.")
+                    st.warning("No hay niños registrados todavía.")
                 else:
-                    # Lista única de alumnos por DNI para evitar duplicar en el buscador
                     df_unicos_par = (
-                        df_alumnos.sort_values(["APELLIDOS", "NOMBRES"])
-                        .drop_duplicates(subset=["DNI"], keep="last")
+                        df_alumnos.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"])
+                        .drop_duplicates(subset=["DNI_MENOR"], keep="last")
                     )
                     opciones_par = {
-                        f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']}": r["DNI"]
+                        f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']} (Apod: {r['APELLIDOS_APODERADO']})": r["DNI_MENOR"]
                         for _, r in df_unicos_par.iterrows()
                     }
                     sel_par_lbl = st.selectbox(
-                        "🔍 Busca por DNI, Apellidos o Nombres",
+                        "🔍 Busca al menor por DNI o Apellidos",
                         list(opciones_par.keys()),
                         key="par_buscar_alu",
                     )
                     dni_par = opciones_par[sel_par_lbl]
-                    regs_alumna_par = df_alumnos[df_alumnos["DNI"] == dni_par]
-                    row_par = regs_alumna_par.iloc[-1]
+                    regs_menor_par = df_alumnos[df_alumnos["DNI_MENOR"] == dni_par]
+                    row_par = regs_menor_par.iloc[-1]
 
-                    modulos_activos_par = regs_alumna_par[
-                        regs_alumna_par["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"])
+                    progs_activos_par = regs_menor_par[
+                        regs_menor_par["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"])
                     ]
                     detalle_activos = [
-                        f"{r['CURSO']} ({r['SECCION']} - {r['ESTADO_ACADEMICO']})"
-                        for _, r in modulos_activos_par.iterrows()
+                        f"{r['PROGRAMA']} ({r['SECCION']} - {r['ESTADO_ACADEMICO']})"
+                        for _, r in progs_activos_par.iterrows()
                     ]
-                    cel_par = str(row_par.get("CELULAR", "")).replace(".0", "").strip()
 
                     st.info(
-                        f"👤 **{row_par['APELLIDOS']}, {row_par['NOMBRES']}** (DNI: `{dni_par}` | Cel: `{cel_par or 'S/N'}`)\n\n"
-                        f"**Módulos actuales activos (se mantendrán activos):** "
+                        f"👶 **{row_par['APELLIDOS_MENOR']}, {row_par['NOMBRES_MENOR']}** (DNI: `{dni_par}`)\\n\\n"
+                        f"**Programas actuales activos (se mantendrán activos):** "
                         f"{', '.join(detalle_activos) if detalle_activos else 'Ninguno activo'}"
                     )
 
-                    par_curso = st.selectbox("1. Segundo Módulo / Curso en Paralelo", lista_cursos_catalogo, key="par_curso")
-                    secs_par = cat_activos[cat_activos["CURSO"] == par_curso]
+                    par_programa = st.selectbox("1. Segundo Programa / Taller en Paralelo", lista_programas_catalogo, key="par_prog")
+                    secs_par = (
+                        cat_activos[cat_activos["PROGRAMA"] == par_programa]
+                        if not cat_activos.empty
+                        else pd.DataFrame()
+                    )
                     if not secs_par.empty:
                         op_sec_par = {
                             f"{r['SECCION']} [{r['ESTADO']}] — {r['TURNO']} ({r['DIAS']} | {r['HORARIO']}) - Prof. {r['DOCENTE'] or 'Por asignar'}": r
                             for _, r in secs_par.iterrows()
                         }
-                        sel_s_par = st.selectbox("2. Selecciona la Sección del Módulo Paralelo", list(op_sec_par.keys()), key="par_sec")
+                        sel_s_par = st.selectbox("2. Selecciona la Sección", list(op_sec_par.keys()), key="par_sec")
                         d_s_par = op_sec_par[sel_s_par]
                         par_seccion = d_s_par["SECCION"]
-                        par_turno = f"{d_s_par['TURNO']} ({d_s_par['DIAS']} | {d_s_par['HORARIO']})"
-                        par_f_ini = parsear_fecha_segura(d_s_par.get("FECHA_INICIO")) or datetime.date.today()
+                        par_f_ini = parsear_fecha_segura(d_s_par.get("FECHA INICIO")) or datetime.date.today()
                     else:
-                        par_seccion = st.text_input("2. Sección (ej. A1, B1, C1)", key="par_sec_txt").strip().upper()
-                        par_turno = st.text_input("Turno y Horario", key="par_turno_txt").strip().upper()
+                        par_seccion = st.text_input("2. Sección (ej. A1, B1)", key="par_sec_txt").strip().upper()
                         par_f_ini = datetime.date.today()
 
-                    with st.form("form_modulo_paralelo", clear_on_submit=False):
-                        pc1, pc2 = st.columns(2)
-                        carreras_lista = ["COSMETOLOGIA", "COSMETRIA", "BARBERIA", "LIBRE"]
-                        car_par_str = str(row_par["CARRERA"]).strip().upper()
-                        idx_car_par = carreras_lista.index(car_par_str) if car_par_str in carreras_lista else 0
-                        par_carrera = pc1.selectbox("Carrera / Modalidad de este Módulo", carreras_lista, index=idx_car_par)
+                    with st.form("form_programa_paralelo", clear_on_submit=False):
+                        pc1, pc2, pc3, pc4 = st.columns(4)
+                        par_frecuencia = pc1.selectbox("Frecuencia de Pago", ["MENSUAL", "TRIMESTRAL", "SEMESTRAL"])
+                        par_cuota = pc2.number_input("Cuota Paralelo (S/)", min_value=0.0, value=250.0, step=10.0)
+                        par_meses = pc3.number_input("Meses / Cuotas", min_value=1, value=2, step=1)
+                        par_fecha_inicio = pc4.date_input("Primer Pago / Inicio", value=par_f_ini)
 
-                        frec_lista = ["MENSUAL", "TRIMESTRAL", "SEMESTRAL"]
-                        frec_par_str = str(row_par.get("FRECUENCIA_PAGO", "MENSUAL")).strip().upper()
-                        idx_frec_par = frec_lista.index(frec_par_str) if frec_par_str in frec_lista else 0
-                        par_frecuencia = pc2.selectbox("Frecuencia de Pago", frec_lista, index=idx_frec_par)
-
-                        pc3, pc4, pc5 = st.columns(3)
-                        par_cuota = pc3.number_input("Cuota Pactada Módulo Paralelo (S/)", min_value=0.0, value=250.0, step=10.0)
-                        default_meses_par = 7 if "BARBER" in normalizar_texto(par_curso) else 4
-                        par_meses = pc4.number_input("Cuotas / Meses Base", min_value=1, value=default_meses_par, step=1)
-                        par_fecha_inicio = pc5.date_input("Fecha Primer Pago / Inicio", value=par_f_ini)
-
-                        if st.form_submit_button("✅ Registrar Módulo en Paralelo"):
+                        if st.form_submit_button("✅ Registrar Programa en Paralelo"):
                             if not par_seccion:
-                                st.error("Indica la sección para el módulo en paralelo.")
+                                st.error("Indica la sección para el programa en paralelo.")
                             else:
                                 ya_lleva_activo = (
-                                    (regs_alumna_par["CURSO"].map(normalizar_texto) == normalizar_texto(par_curso))
-                                    & (regs_alumna_par["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"]))
+                                    (regs_menor_par["PROGRAMA"].map(normalizar_texto) == normalizar_texto(par_programa))
+                                    & (regs_menor_par["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"]))
                                 ).any()
                                 if ya_lleva_activo:
                                     st.error(
-                                        f"{row_par['APELLIDOS']}, {row_par['NOMBRES']} ya tiene activo el curso "
-                                        f"**{par_curso}**. Si deseas cambiarle de módulo, usa '🎓 Alumno Antiguo (Pasa de Módulo)'."
+                                        f"{row_par['APELLIDOS_MENOR']}, {row_par['NOMBRES_MENOR']} ya tiene activo "
+                                        f"**{par_programa}**."
                                     )
                                 else:
                                     est_par_inicial = "POR INICIAR" if datetime.date.today() < par_fecha_inicio else "EN CURSO"
+                                    edad_par = calcular_edad_menor(row_par["FECHA_NACIMIENTO"]) or row_par["EDAD"]
                                     nueva_fila_par = pd.DataFrame([{
-                                        "DNI": dni_par,
-                                        "APELLIDOS": row_par["APELLIDOS"],
-                                        "NOMBRES": row_par["NOMBRES"],
-                                        "CELULAR": cel_par,
-                                        "CARRERA": par_carrera,
-                                        "CURSO": par_curso,
+                                        "DNI_APODERADO": row_par["DNI_APODERADO"],
+                                        "APELLIDOS_APODERADO": row_par["APELLIDOS_APODERADO"],
+                                        "NOMBRES_APODERADO": row_par["NOMBRES_APODERADO"],
+                                        "CELULAR_APODERADO": row_par["CELULAR_APODERADO"],
+                                        "DNI_MENOR": dni_par,
+                                        "APELLIDOS_MENOR": row_par["APELLIDOS_MENOR"],
+                                        "NOMBRES_MENOR": row_par["NOMBRES_MENOR"],
+                                        "FECHA_NACIMIENTO": row_par["FECHA_NACIMIENTO"],
+                                        "EDAD": edad_par,
+                                        "PROGRAMA": par_programa,
                                         "SECCION": par_seccion,
-                                        "TURNO": par_turno,
                                         "FECHA_INGRESO": datetime.date.today().strftime("%Y-%m-%d"),
                                         "ESTADO_ACADEMICO": est_par_inicial,
                                         "FRECUENCIA_PAGO": par_frecuencia,
@@ -1120,94 +1412,98 @@ def render_tab1():
                                         "FECHA_PRIMER_PAGO": par_fecha_inicio.strftime("%Y-%m-%d"),
                                     }])
                                     df_alu_upd = pd.concat([df_alumnos, nueva_fila_par], ignore_index=True)
-                                    conn.update(worksheet="ALUMNOS", data=df_alu_upd)
-
-                                    df_mod_upd = df_modulos.copy()
-                                    if est_par_inicial == "EN CURSO":
-                                        ya_en_mod = (
-                                            not df_mod_upd.empty
-                                            and (
-                                                (df_mod_upd["DNI"] == dni_par)
-                                                & (df_mod_upd["MODULO_LLEVADO"] == par_curso)
-                                                & (df_mod_upd["ESTADO_MODULO"] == "EN CURSO")
-                                            ).any()
-                                        )
-                                        if not ya_en_mod:
-                                            fila_mod_par = pd.DataFrame([{
-                                                "DNI": dni_par,
-                                                "APELLIDOS": row_par["APELLIDOS"],
-                                                "NOMBRES": row_par["NOMBRES"],
-                                                "CARRERA": par_carrera,
-                                                "MODULO_LLEVADO": par_curso,
-                                                "ESTADO_MODULO": "EN CURSO",
-                                                "FECHA_REGISTRO": datetime.date.today().strftime("%Y-%m-%d"),
-                                            }])
-                                            df_mod_upd = pd.concat([df_mod_upd, fila_mod_par], ignore_index=True)
-                                            conn.update(worksheet="MODULOS_LLEVADOS", data=df_mod_upd)
-
-                                    sincronizar_record_en_sheets(
-                                        construir_record_academico(df_alu_upd, df_mod_upd, df_malla)
-                                    )
+                                    guardar_alumnos_gsheets(df_alu_upd)
                                     st.cache_data.clear()
                                     st.success(
-                                        f"Módulo en paralelo registrado: {row_par['APELLIDOS']}, {row_par['NOMBRES']} "
-                                        f"ahora lleva **{par_curso} ({par_seccion})** manteniendo su módulo anterior activo."
+                                        f"Programa paralelo registrado: {row_par['APELLIDOS_MENOR']}, {row_par['NOMBRES_MENOR']} "
+                                        f"ahora lleva **{par_programa} ({par_seccion})**."
                                     )
                                     st.rerun()
 
-        with st.expander("⏳ Ampliar Meses / Prórroga de Módulo Actual", expanded=False):
+        with st.expander("⏳ Ampliar Meses / Renovación de Permanencia", expanded=False):
             if not df_alumnos.empty:
                 opciones_ext = {
-                    f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} | {r['CURSO']} ({r['SECCION']}) - {int(r['CUOTAS_A_PAGAR'])} meses": idx
-                    for idx, r in df_alumnos.sort_values(["APELLIDOS", "NOMBRES"]).iterrows()
+                    f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']} | {r['PROGRAMA']} ({r['SECCION']}) - {int(r['CUOTAS_A_PAGAR'])} meses": idx
+                    for idx, r in df_alumnos.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"]).iterrows()
                 }
-                sel_ext_label = st.selectbox("Selecciona Alumno", list(opciones_ext.keys()), key="ext_alu")
+                sel_ext_label = st.selectbox("Selecciona Menor", list(opciones_ext.keys()), key="ext_alu")
                 idx_ext = opciones_ext[sel_ext_label]
                 row_ext = df_alumnos.loc[idx_ext]
 
                 meses_act = int(row_ext["CUOTAS_A_PAGAR"])
-                st.caption(f"Duración pactada actual en **{row_ext['CURSO']}**: **{meses_act} meses**.")
-                meses_extra = st.number_input("Meses adicionales a sumar (+1, +2, +3...)", min_value=1, max_value=12, value=2, step=1)
+                st.caption(f"Permanencia pactada actual en **{row_ext['PROGRAMA']}**: **{meses_act} meses**.")
+                meses_extra = st.number_input("Meses adicionales a sumar (+1, +2, +3...)", min_value=1, max_value=12, value=1, step=1)
                 if st.button("✅ Aplicar Ampliación de Meses", key="btn_ext_meses"):
                     df_alu_upd = df_alumnos.copy()
                     nuevo_total = meses_act + int(meses_extra)
                     df_alu_upd.at[idx_ext, "CUOTAS_A_PAGAR"] = nuevo_total
-                    conn.update(worksheet="ALUMNOS", data=df_alu_upd)
-                    sincronizar_record_en_sheets(
-                        construir_record_academico(df_alu_upd, df_modulos, df_malla)
-                    )
+                    guardar_alumnos_gsheets(df_alu_upd)
                     st.cache_data.clear()
-                    st.success(f"Duración actualizada de {meses_act} a {nuevo_total} meses para {row_ext['APELLIDOS']}, {row_ext['NOMBRES']}.")
+                    st.success(
+                        f"Permanencia actualizada de {meses_act} a {nuevo_total} meses para "
+                        f"{row_ext['APELLIDOS_MENOR']}, {row_ext['NOMBRES_MENOR']}."
+                    )
                     st.rerun()
 
     with col_edit:
         with st.expander("✏️ Cambiar Estado Académico (Retiro / Culminado)"):
             if not df_alumnos.empty:
                 opciones_alum = {
-                    f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} ({r['CURSO']} - {r['SECCION']})": idx
-                    for idx, r in df_alumnos.sort_values(["APELLIDOS", "NOMBRES"]).iterrows()
+                    f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']} ({r['PROGRAMA']} - {r['SECCION']})": idx
+                    for idx, r in df_alumnos.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"]).iterrows()
                 }
-                sel_edit = st.selectbox("Seleccionar Alumno", list(opciones_alum.keys()), key="edit_est_sel")
-                nuevo_estado = st.selectbox("Nuevo Estado Académico", ["EN CURSO", "POR INICIAR", "RETIRADO", "CULMINADO", "EN RESERVA"], key="edit_est_val")
+                sel_edit = st.selectbox("Seleccionar Menor", list(opciones_alum.keys()), key="edit_est_sel")
+                nuevo_estado = st.selectbox(
+                    "Nuevo Estado Académico",
+                    ["EN CURSO", "POR INICIAR", "RETIRADO", "CULMINADO", "EN RESERVA"],
+                    key="edit_est_val",
+                )
+                registrar_en_historial = st.checkbox(
+                    "Si pasa a CULMINADO, registrar también en Historial Educativo",
+                    value=True,
+                    key="chk_hist_culm",
+                )
                 if st.button("Actualizar Estado", key="btn_upd_est"):
                     df_alu_upd = df_alumnos.copy()
                     idx = opciones_alum[sel_edit]
+                    row_ed = df_alu_upd.loc[idx]
                     df_alu_upd.at[idx, "ESTADO_ACADEMICO"] = nuevo_estado
-                    conn.update(worksheet="ALUMNOS", data=df_alu_upd)
-                    sincronizar_record_en_sheets(
-                        construir_record_academico(df_alu_upd, df_modulos, df_malla)
-                    )
+                    guardar_alumnos_gsheets(df_alu_upd)
+
+                    if nuevo_estado == "CULMINADO" and registrar_en_historial:
+                        ya_en_hist = (
+                            not df_historial.empty
+                            and (
+                                (df_historial["DNI"] == row_ed["DNI_MENOR"])
+                                & (df_historial["PROGRAMA"] == row_ed["PROGRAMA"])
+                                & (df_historial["ESTADO DEL PROGRAMA"] == "CULMINADO")
+                            ).any()
+                        )
+                        if not ya_en_hist:
+                            nueva_h = pd.DataFrame([{
+                                "DNI": row_ed["DNI_MENOR"],
+                                "APELLIDOS": row_ed["APELLIDOS_MENOR"],
+                                "NOMBRES": row_ed["NOMBRES_MENOR"],
+                                "PROGRAMA": row_ed["PROGRAMA"],
+                                "ESTADO DEL PROGRAMA": "CULMINADO",
+                                "FECHA REGISTRO": datetime.date.today().strftime("%Y-%m-%d"),
+                            }])
+                            conn.update(
+                                worksheet="HISTORIAL EDUCATIVO",
+                                data=pd.concat([df_historial, nueva_h], ignore_index=True),
+                            )
+
                     st.cache_data.clear()
                     st.success("Estado académico actualizado.")
                     st.rerun()
 
-        with st.expander("📚 Agregar Nueva Sección al Catálogo (LEY)"):
+        with st.expander("🏫 Abrir Nueva Sección en Catálogo"):
             cat_top1, cat_top2 = st.columns(2)
-            opciones_cursos_cat = lista_cursos_catalogo + ["➕ NUEVO CURSO..."]
-            sel_curso_cat = cat_top1.selectbox(
-                "1. Curso",
-                opciones_cursos_cat,
-                key="cat_curso_sel",
+            opciones_progs_cat = lista_programas_catalogo + ["➕ NUEVO PROGRAMA / TALLER..."]
+            sel_prog_cat = cat_top1.selectbox(
+                "1. Programa Explora",
+                opciones_progs_cat,
+                key="cat_prog_sel",
             )
             c_turno = cat_top2.selectbox(
                 "2. Turno (A=Mañana, B=Tarde, C=Noche)",
@@ -1215,82 +1511,113 @@ def render_tab1():
                 key="cat_turno_sel",
             )
 
-            if sel_curso_cat == "➕ NUEVO CURSO...":
-                c_curso_input = st.text_input(
-                    "Escribe el nombre del nuevo curso",
-                    key="cat_curso_nuevo_txt",
+            if sel_prog_cat == "➕ NUEVO PROGRAMA / TALLER...":
+                c_prog_input = st.text_input(
+                    "Escribe el nombre del nuevo programa o taller",
+                    key="cat_prog_nuevo_txt",
                 ).strip().upper()
-                mapa_norm = {normalizar_texto(c): c for c in lista_cursos_catalogo}
-                c_curso = mapa_norm.get(normalizar_texto(c_curso_input), c_curso_input)
+                mapa_norm = {normalizar_texto(c): c for c in lista_programas_catalogo}
+                c_programa = mapa_norm.get(normalizar_texto(c_prog_input), c_prog_input)
             else:
-                c_curso = sel_curso_cat
+                c_programa = sel_prog_cat
 
-            c_seccion, secs_ya_registradas = obtener_siguiente_seccion(df_catalogo, c_curso, c_turno)
+            c_seccion, secs_ya_registradas = obtener_siguiente_seccion(df_catalogo, c_programa, c_turno)
 
-            if c_curso:
+            if c_programa:
                 if secs_ya_registradas:
                     st.caption(
-                        f"🔒 Secciones ya registradas en **{c_curso} ({c_turno})**: "
-                        f"**{', '.join(secs_ya_registradas)}** → Siguiente correlativo bloqueado: **{c_seccion}**"
+                        f"🔒 Secciones ya registradas en **{c_programa} ({c_turno})**: "
+                        f"**{', '.join(secs_ya_registradas)}** → Siguiente correlativo: **{c_seccion}**"
                     )
                 else:
                     st.caption(
-                        f"🆕 Sin secciones previas en **{c_curso} ({c_turno})** → Se asignará automáticamente: **{c_seccion}**"
+                        f"🆕 Sin secciones previas en **{c_programa} ({c_turno})** → Se asignará: **{c_seccion}**"
                     )
+
+            info_prog_base = PROGRAMAS_EXPLORA_DEFAULT[
+                PROGRAMAS_EXPLORA_DEFAULT["PROGRAMA"] == c_programa
+            ]
+            rango_default = info_prog_base.iloc[0]["RANGO_EDAD"] if not info_prog_base.empty else "1 A 2 AÑOS"
+            mod_default = info_prog_base.iloc[0]["MODALIDAD"] if not info_prog_base.empty else "CON ACOMPAÑAMIENTO"
+
+            lista_personal = ["SIN ASIGNAR"]
+            if not df_trabajadores.empty:
+                lista_personal += sorted(
+                    (df_trabajadores["NOMBRES"] + " " + df_trabajadores["APELLIDOS"]).str.strip().unique().tolist()
+                )
 
             with st.form("form_nuevo_catalogo", clear_on_submit=True):
                 cat_c1, cat_c2 = st.columns(2)
                 cat_c1.text_input(
-                    "Curso seleccionado",
-                    value=c_curso if c_curso else "(Escribe el nombre del curso arriba)",
+                    "Programa seleccionado",
+                    value=c_programa if c_programa else "(Escribe el nombre arriba)",
                     disabled=True,
                 )
                 cat_c2.text_input(
-                    "Sección asignada (Automática y secuencial)",
+                    "Sección asignada (Automática)",
                     value=c_seccion,
                     disabled=True,
                 )
 
+                cat_m1, cat_m2 = st.columns(2)
+                c_rango_edad = cat_m1.text_input("Rango de Edad", value=rango_default).strip().upper()
+                c_modalidad = cat_m2.selectbox(
+                    "Modalidad",
+                    ["CON ACOMPAÑAMIENTO", "INDEPENDIENTE"],
+                    index=0 if mod_default == "CON ACOMPAÑAMIENTO" else 1,
+                )
+
                 cat_c3, cat_c4 = st.columns(2)
-                c_dias = cat_c3.text_input("Días (ej. L - M - V, S - D)").strip().upper()
-                c_horario = cat_c4.text_input("Horario (ej. 9 AM - 1:30 PM)").strip().upper()
+                c_dias = cat_c3.text_input("Días (ej. LU - MI - VI, MA - JU - SA)").strip().upper()
+                c_horario = cat_c4.text_input("Horario (ej. 9:00 AM A 1:00 PM)").strip().upper()
 
                 cat_c5, cat_c6 = st.columns(2)
-                c_docente = cat_c5.text_input("Docente").strip().upper()
-                c_ambiente = cat_c6.text_input("Ambiente / Piso (ej. 2PISO)").strip().upper()
+                if len(lista_personal) > 1:
+                    c_docente_sel = cat_c5.selectbox("Docente Responsable", lista_personal, key="cat_doc_sel")
+                    c_auxiliar_sel = cat_c6.selectbox("Auxiliar Asignada", lista_personal, key="cat_aux_sel")
+                    c_docente = "" if c_docente_sel == "SIN ASIGNAR" else c_docente_sel
+                    c_auxiliar = "" if c_auxiliar_sel == "SIN ASIGNAR" else c_auxiliar_sel
+                else:
+                    c_docente = cat_c5.text_input("Docente Responsable").strip().upper()
+                    c_auxiliar = cat_c6.text_input("Auxiliar Asignada").strip().upper()
+
+                c_ambiente = st.text_input("Ambiente / Sala (ej. SALA SENSORIAL 1)").strip().upper()
 
                 cat_f1, cat_f2 = st.columns(2)
-                c_fecha_inicio = cat_f1.date_input("Fecha de Inicio del Curso", value=datetime.date.today())
+                c_fecha_inicio = cat_f1.date_input("Fecha de Inicio", value=datetime.date.today())
                 c_fecha_termino = cat_f2.date_input("Fecha de Término (opcional)", value=None)
 
                 if st.form_submit_button(f"✅ Guardar Sección ({c_seccion})"):
-                    if not c_curso:
-                        st.error("Selecciona o escribe el nombre del Curso.")
+                    if not c_programa:
+                        st.error("Selecciona o escribe el nombre del Programa.")
                     else:
-                        c_seccion_final, secs_actuales = obtener_siguiente_seccion(df_catalogo, c_curso, c_turno)
+                        c_seccion_final, secs_actuales = obtener_siguiente_seccion(df_catalogo, c_programa, c_turno)
                         if c_seccion_final in secs_actuales:
-                            st.error(f"La sección {c_seccion_final} ya existe para {c_curso}.")
+                            st.error(f"La sección {c_seccion_final} ya existe para {c_programa}.")
                         else:
                             hoy_reg = datetime.date.today()
                             f_ini_str = c_fecha_inicio.strftime("%Y-%m-%d") if c_fecha_inicio else ""
                             f_fin_str = c_fecha_termino.strftime("%Y-%m-%d") if c_fecha_termino else ""
                             estado_inicial_sec = determinar_estado_catalogo(f_ini_str, f_fin_str, "", hoy_reg)
                             nueva_sec = pd.DataFrame([{
-                                "CURSO": c_curso,
-                                "SECCION": c_seccion_final,
+                                "PROGRAMA": c_programa,
+                                "RANGO DE EDAD": c_rango_edad,
+                                "MODALIDAD": c_modalidad,
                                 "TURNO": c_turno,
                                 "DIAS": c_dias,
                                 "HORARIO": c_horario,
+                                "SECCION": c_seccion_final,
                                 "DOCENTE": c_docente,
+                                "AUXILIAR": c_auxiliar,
                                 "AMBIENTE": c_ambiente,
-                                "FECHA_INICIO": f_ini_str,
-                                "FECHA_TERMINO": f_fin_str,
+                                "FECHA INICIO": f_ini_str,
+                                "FECHA TERMINO": f_fin_str,
                                 "ESTADO": estado_inicial_sec,
                             }])
                             df_cat_upd = pd.concat([df_catalogo, nueva_sec], ignore_index=True)
                             conn.update(worksheet="CATALOGO", data=df_cat_upd)
                             st.cache_data.clear()
-                            st.success(f"Sección {c_curso} - {c_seccion_final} ({c_turno}) agregada como {estado_inicial_sec}.")
+                            st.success(f"Sección {c_programa} - {c_seccion_final} ({c_turno}) agregada como {estado_inicial_sec}.")
                             st.rerun()
 
 
@@ -1299,28 +1626,46 @@ with tab1:
 
 
 # ==============================================================================
-# PESTAÑA 2: ESTADO FINANCIERO (CON BUSCADOR POR DNI O APELLIDO)
+# PESTAÑA 2: ESTADO FINANCIERO Y BALANCE OPERATIVO
 # ==============================================================================
 @_fragment
 def render_tab2():
-    recaudado_total = df_maestro["TOTAL_PAGADO"].sum()
-    descuentos_total = df_maestro["TOTAL_DESCUENTOS"].sum()
-    deuda_vencida_activos = df_maestro[df_maestro["ESTADO_ACADEMICO"] == "EN CURSO"]["SALDO_VENCIDO"].sum()
-    saldo_futuro_activos = df_maestro[df_maestro["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"])]["SALDO_RESTANTE_TOTAL"].sum()
+    recaudado_total = df_maestro["TOTAL_PAGADO"].sum() if not df_maestro.empty else 0.0
+    descuentos_total = df_maestro["TOTAL_DESCUENTOS"].sum() if not df_maestro.empty else 0.0
+    deuda_vencida_activos = (
+        df_maestro[df_maestro["ESTADO_ACADEMICO"] == "EN CURSO"]["SALDO_VENCIDO"].sum()
+        if not df_maestro.empty
+        else 0.0
+    )
+    saldo_futuro_activos = (
+        df_maestro[df_maestro["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"])]["SALDO_RESTANTE_TOTAL"].sum()
+        if not df_maestro.empty
+        else 0.0
+    )
+    planilla_vigente = (
+        df_laboral[df_laboral["ESTADO_CONTRATO"] == "VIGENTE"]["REMUNERACIÓN PERCIBIDA"].sum()
+        if not df_laboral.empty
+        else 0.0
+    )
 
-    k1, k2, k3, k4 = st.columns(4)
+    k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric("Total Recaudado", f"S/ {recaudado_total:,.2f}")
-    k2.metric("Descuentos Aplicados", f"S/ {descuentos_total:,.2f}")
+    k2.metric("Descuentos Otorgados", f"S/ {descuentos_total:,.2f}")
     k3.metric("Deuda Vencida (En Curso)", f"S/ {deuda_vencida_activos:,.2f}")
     k4.metric("Saldo Total por Cobrar", f"S/ {saldo_futuro_activos:,.2f}")
+    k5.metric("Planilla Mensual Vigente", f"S/ {planilla_vigente:,.2f}")
 
     st.divider()
+
+    if df_maestro.empty:
+        st.info("No hay registros financieros de alumnos todavía.")
+        return
 
     ff1, ff2, ff3, ff4 = st.columns([1.3, 1, 1, 0.9])
     busq_fin = normalizar_texto(
         ff1.text_input(
-            "🔍 Buscar por DNI, Apellido o Nombre",
-            placeholder="Ej: 62704126 o Ccasa...",
+            "🔍 Buscar por DNI o Apellido (Menor o Apoderado)",
+            placeholder="Ej: 75123456 o Villarreal...",
             key="fin_busq",
         )
     )
@@ -1329,18 +1674,21 @@ def render_tab2():
         ["TODOS", "AL DÍA", "ATRASADO", "ADELANTADO", "MATRICULADO", "RETIRADO"],
         key="fin_estado",
     )
-    sel_curso_fin = ff3.selectbox("Curso", ["TODOS"] + lista_cursos_catalogo, key="fin_curso")
+    sel_prog_fin = ff3.selectbox("Programa", ["TODOS"] + lista_programas_catalogo, key="fin_prog")
 
-    if sel_curso_fin != "TODOS":
+    if sel_prog_fin != "TODOS":
         secs_fin = ["TODAS"] + sorted(
             set(
-                cat_activos[cat_activos["CURSO"] == sel_curso_fin]["SECCION"].tolist()
-                + df_maestro[df_maestro["CURSO"] == sel_curso_fin]["SECCION"].tolist()
+                (cat_activos[cat_activos["PROGRAMA"] == sel_prog_fin]["SECCION"].tolist() if not cat_activos.empty else [])
+                + df_maestro[df_maestro["PROGRAMA"] == sel_prog_fin]["SECCION"].tolist()
             )
         )
     else:
         secs_fin = ["TODAS"] + sorted(
-            set(cat_activos["SECCION"].tolist() + df_maestro["SECCION"].tolist())
+            set(
+                (cat_activos["SECCION"].tolist() if not cat_activos.empty else [])
+                + df_maestro["SECCION"].tolist()
+            )
         )
     sel_sec_fin = ff4.selectbox("Sección", secs_fin, key="fin_sec")
 
@@ -1349,18 +1697,21 @@ def render_tab2():
         df_fin_view = df_fin_view[df_fin_view["_BUSQ_INDEX"].str.contains(busq_fin, regex=False, na=False)]
     if sel_fin != "TODOS":
         df_fin_view = df_fin_view[df_fin_view["ESTADO_FINANCIERO"] == sel_fin]
-    if sel_curso_fin != "TODOS":
-        df_fin_view = df_fin_view[df_fin_view["CURSO"] == sel_curso_fin]
+    if sel_prog_fin != "TODOS":
+        df_fin_view = df_fin_view[df_fin_view["PROGRAMA"] == sel_prog_fin]
     if sel_sec_fin != "TODAS":
         df_fin_view = df_fin_view[df_fin_view["SECCION"] == sel_sec_fin]
 
     cols_fin = [
-        "DNI", "APELLIDOS", "NOMBRES", "CARRERA", "CURSO", "SECCION",
+        "DNI_MENOR", "APELLIDOS_MENOR", "NOMBRES_MENOR",
+        "APELLIDOS_APODERADO", "CELULAR_APODERADO",
+        "PROGRAMA", "SECCION",
         "CUOTA_PACTADA", "CUOTAS_A_PAGAR", "CUOTAS_VENCIDAS",
         "CUOTAS_PAGADAS", "CUOTAS_PENDIENTES", "DEUDA_EXIGIBLE",
         "TOTAL_PAGADO", "TOTAL_DESCUENTOS", "SALDO_VENCIDO",
         "SALDO_RESTANTE_TOTAL", "ESTADO_FINANCIERO",
     ]
+    cols_fin = [c for c in cols_fin if c in df_fin_view.columns]
     st.dataframe(
         aplicar_estilo_estados(df_fin_view[cols_fin]),
         use_container_width=True,
@@ -1373,23 +1724,27 @@ with tab2:
 
 
 # ==============================================================================
-# PESTAÑA 3: REGISTRAR PAGOS (CON BUSCADOR POR DNI O APELLIDO EN HISTORIAL)
+# PESTAÑA 3: REGISTRAR PAGOS (VINCULADO A MENOR Y APODERADO)
 # ==============================================================================
 @_fragment
 def render_tab3():
     st.subheader("Nuevo Registro de Pago o Abono")
 
     if df_maestro.empty:
-        st.warning("No hay alumnos registrados todavía.")
+        st.warning("No hay menores matriculados todavía.")
     else:
         opciones_pago = {
-            f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} | {r['CURSO']} ({r['SECCION']})": idx
-            for idx, r in df_maestro.sort_values(["APELLIDOS", "NOMBRES"]).iterrows()
+            f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']} | {r['PROGRAMA']} ({r['SECCION']}) — Apod: {r['APELLIDOS_APODERADO']}": idx
+            for idx, r in df_maestro.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"]).iterrows()
         }
-        sel_alum_pago = st.selectbox("Selecciona el Alumno (DNI - Apellidos y Nombres)", list(opciones_pago.keys()), key="pago_sel_alu")
+        sel_alum_pago = st.selectbox(
+            "Selecciona el Menor (DNI - Apellidos y Nombres | Apoderado)",
+            list(opciones_pago.keys()),
+            key="pago_sel_alu",
+        )
         idx_sel_pago = opciones_pago[sel_alum_pago]
         info_alum = df_maestro.loc[idx_sel_pago]
-        dni_sel = info_alum["DNI"]
+        dni_menor_sel = info_alum["DNI_MENOR"]
 
         i1, i2, i3, i4 = st.columns(4)
         i1.info(f"**Cuota Pactada:** S/ {float(info_alum['CUOTA_PACTADA']):.2f}")
@@ -1400,30 +1755,36 @@ def render_tab3():
         with st.form("form_registrar_pago", clear_on_submit=True):
             p1, p2, p3, p4 = st.columns(4)
             p_fecha = p1.date_input("Fecha del Pago", value=datetime.date.today())
-            p_metodo = p2.selectbox("Método de Pago", ["DIGITAL", "EFECTIVO"])
-            p_monto = p3.number_input("Monto Efectivo Pagado (S/)", min_value=0.0, value=float(info_alum["CUOTA_PACTADA"]), step=10.0)
+            p_metodo = p2.selectbox("Método de Pago", ["DIGITAL (YAPE/PLIN/TRANSF.)", "EFECTIVO", "POS / TARJETA"])
+            p_monto = p3.number_input(
+                "Monto Efectivo Pagado (S/)",
+                min_value=0.0,
+                value=float(info_alum["CUOTA_PACTADA"]),
+                step=10.0,
+            )
             p_descuento = p4.number_input("Descuento Otorgado (S/)", min_value=0.0, value=0.0, step=10.0)
-            p_concepto = st.text_input("Concepto / Observación (ej. ADELANTO, CUOTA 2, PAGO CON DESCUENTO)").strip().upper()
+            p_concepto = st.text_input(
+                "Concepto / Observación (ej. MATRÍCULA, MENSUALIDAD ENERO, ADELANTO)"
+            ).strip().upper()
 
             if st.form_submit_button("✅ Registrar Pago"):
                 if p_monto <= 0 and p_descuento <= 0:
                     st.error("Ingresa un monto pagado o un descuento mayor a S/ 0.00.")
                 else:
                     es_previo_inicio = (
-                        info_alum["_FECHA_INICIO_CURSO"] is not None
-                        and p_fecha < info_alum["_FECHA_INICIO_CURSO"]
+                        info_alum["_FECHA_INICIO_PROGRAMA"] is not None
+                        and p_fecha < info_alum["_FECHA_INICIO_PROGRAMA"]
                     )
-                    curso_label = str(info_alum["CURSO"]).strip().upper()
+                    prog_label = str(info_alum["PROGRAMA"]).strip().upper()
                     concepto_default = (
-                        f"ADELANTO {curso_label} - SEPARACION DE VACANTE"
+                        f"ADELANTO {prog_label} - SEPARACION DE VACANTE"
                         if es_previo_inicio
-                        else f"CUOTA {curso_label}"
+                        else f"PAGO {prog_label}"
                     )
-                    # Si la alumna tiene más de 1 módulo y el concepto no menciona el curso, lo etiquetamos
-                    cant_mod_alumna = (df_maestro["DNI"] == dni_sel).sum()
+                    cant_progs_menor = (df_maestro["DNI_MENOR"] == dni_menor_sel).sum()
                     if p_concepto:
-                        if cant_mod_alumna > 1 and normalizar_texto(curso_label) not in normalizar_texto(p_concepto):
-                            concepto_final = f"{p_concepto} ({curso_label})"
+                        if cant_progs_menor > 1 and normalizar_texto(prog_label) not in normalizar_texto(p_concepto):
+                            concepto_final = f"{p_concepto} ({prog_label})"
                         else:
                             concepto_final = p_concepto
                     else:
@@ -1431,20 +1792,19 @@ def render_tab3():
 
                     nueva_fila = pd.DataFrame([{
                         "FECHA": p_fecha.strftime("%Y-%m-%d"),
-                        "DNI": dni_sel,
-                        "APELLIDOS": info_alum["APELLIDOS"],
-                        "NOMBRES": info_alum["NOMBRES"],
+                        "DNI": dni_menor_sel,
+                        "APELLIDOS": info_alum["APELLIDOS_MENOR"],
+                        "NOMBRES": info_alum["NOMBRES_MENOR"],
                         "METODO": p_metodo,
-                        "MONTO_PAGADO": float(p_monto),
+                        "MONTO PAGADO": float(p_monto),
                         "DESCUENTO": float(p_descuento),
                         "CONCEPTO": concepto_final,
                     }])
-                    cols_pagos_save = [c for c in df_pagos.columns if c != "_BUSQ_INDEX"]
-                    df_pagos_upd = pd.concat([df_pagos[cols_pagos_save], nueva_fila], ignore_index=True)
+                    df_pagos_upd = pd.concat([df_pagos[PAGOS_COLS_SHEET], nueva_fila], ignore_index=True)
                     conn.update(worksheet="PAGOS", data=df_pagos_upd)
                     st.cache_data.clear()
                     st.success(
-                        f"Pago registrado para {info_alum['APELLIDOS']}, {info_alum['NOMBRES']} "
+                        f"Pago registrado para {info_alum['APELLIDOS_MENOR']}, {info_alum['NOMBRES_MENOR']} "
                         f"(Pagado: S/ {p_monto:.2f} | Descuento: S/ {p_descuento:.2f})."
                     )
                     st.rerun()
@@ -1456,8 +1816,8 @@ def render_tab3():
         bp1, bp2 = st.columns([1.4, 2.6])
         busq_pagos = normalizar_texto(
             bp1.text_input(
-                "🔍 Buscar pagos por DNI, Apellido o Nombre",
-                placeholder="Ej: 72422582 o Marin...",
+                "🔍 Buscar pagos por DNI, Apellido, Nombre o Concepto",
+                placeholder="Ej: 75123456 o EXPLORA KIDS...",
                 key="pagos_hist_busq",
             )
         )
@@ -1465,7 +1825,7 @@ def render_tab3():
         df_pagos_vis = df_pagos
         if busq_pagos:
             df_pagos_vis = df_pagos_vis[df_pagos_vis["_BUSQ_INDEX"].str.contains(busq_pagos, regex=False, na=False)]
-            total_p_busq = df_pagos_vis["MONTO_PAGADO"].sum()
+            total_p_busq = df_pagos_vis["MONTO PAGADO"].sum()
             total_d_busq = df_pagos_vis["DESCUENTO"].sum()
             bp2.info(
                 f"📊 **Resultados encontrados:** {len(df_pagos_vis)} pago(s) | "
@@ -1474,11 +1834,9 @@ def render_tab3():
                 f"**Total Cubierto:** S/ {(total_p_busq + total_d_busq):,.2f}"
             )
 
-        cols_pagos_vis = [
-            c for c in ["FECHA", "DNI", "APELLIDOS", "NOMBRES", "METODO", "MONTO_PAGADO", "DESCUENTO", "CONCEPTO"]
-            if c in df_pagos_vis.columns
-        ]
-        st.dataframe(df_pagos_vis[cols_pagos_vis].iloc[::-1], use_container_width=True, hide_index=True)
+        st.dataframe(df_pagos_vis[PAGOS_COLS_SHEET].iloc[::-1], use_container_width=True, hide_index=True)
+    else:
+        st.info("No hay pagos registrados en la hoja PAGOS todavía.")
 
 
 with tab3:
@@ -1486,48 +1844,43 @@ with tab3:
 
 
 # ==============================================================================
-# PESTAÑA 4: RÉCORD ACADÉMICO Y MÓDULOS LLEVADOS / FALTANTES
+# PESTAÑA 4: HISTORIAL EDUCATIVO Y PROGRESIÓN DEL MENOR
 # ==============================================================================
 @_fragment
 def render_tab4():
-    st.subheader("Récord Académico por Alumno (Módulos Llevados y Faltantes)")
+    st.subheader("Historial Educativo y Progresión por Etapas (Explora)")
 
-    df_rec_carreras = df_record[df_record["CARRERA"] != "LIBRE"]
+    if df_record.empty:
+        st.info("Aún no hay menores registrados para mostrar su historial educativo.")
+        return
+
     r1, r2, r3, r4 = st.columns(4)
-    r1.metric("Alumnos de Carrera", len(df_rec_carreras))
-    r2.metric("Módulos Culminados (Total)", int(df_record["CANT_CULMINADOS"].sum()))
-    prom_av = int(round(df_rec_carreras["AVANCE_NUM"].mean())) if not df_rec_carreras.empty else 0
-    r3.metric("Avance Promedio Carreras", f"{prom_av}%")
-    prox_egreso = len(df_rec_carreras[df_rec_carreras["AVANCE_NUM"] >= 75])
-    r4.metric("Próximos a Egresar (≥75%)", prox_egreso)
+    r1.metric("Total Niños Registrados", len(df_record))
+    r2.metric("Programas Culminados", int(df_record["CANT_CULMINADOS"].sum()))
+    en_pre_kinder = len(df_record[df_record["PROGRAMA_ACTUAL"].str.contains("PRE KINDER", na=False)])
+    r3.metric("En Etapa Pre Kinder", en_pre_kinder)
+    prom_av = int(round(df_record["AVANCE_NUM"].mean())) if not df_record.empty else 0
+    r4.metric("Progresión Promedio", f"{prom_av}%")
 
     st.divider()
 
-    m1, m2, m3 = st.columns(3)
-    carreras_mod = ["TODAS", "COSMETOLOGIA", "COSMETRIA", "BARBERIA", "LIBRE"]
-    sel_car_mod = m1.selectbox("Filtrar por Carrera", carreras_mod, key="mod_car")
-    busq_mod = normalizar_texto(m2.text_input("Buscar Alumno por Apellidos, Nombres o DNI", key="mod_busq"))
-    solo_con_faltantes = m3.selectbox(
-        "Filtro de Avance",
-        ["TODOS", "CON MÓDULOS FALTANTES", "COMPLETADOS (100%)"],
-        key="mod_est",
+    m1, m2 = st.columns([1.2, 1.8])
+    sel_prog_hist = m1.selectbox("Filtrar por Programa Actual", ["TODOS"] + lista_programas_catalogo, key="mod_prog")
+    busq_mod = normalizar_texto(
+        m2.text_input("Buscar por DNI o Apellidos (Menor o Apoderado)", key="mod_busq")
     )
 
     df_rec_view = df_record
-    if sel_car_mod != "TODAS":
-        df_rec_view = df_rec_view[df_rec_view["CARRERA"] == sel_car_mod]
+    if sel_prog_hist != "TODOS":
+        df_rec_view = df_rec_view[df_rec_view["PROGRAMA_ACTUAL"].str.contains(sel_prog_hist, regex=False, na=False)]
     if busq_mod:
         df_rec_view = df_rec_view[df_rec_view["_BUSQ_INDEX"].str.contains(busq_mod, regex=False, na=False)]
-    if solo_con_faltantes == "CON MÓDULOS FALTANTES":
-        df_rec_view = df_rec_view[df_rec_view["CANT_FALTANTES"] > 0]
-    elif solo_con_faltantes == "COMPLETADOS (100%)":
-        df_rec_view = df_rec_view[df_rec_view["AVANCE_NUM"] >= 100]
 
     cols_rec_vista = [
-        "DNI", "APELLIDOS", "NOMBRES", "CARRERA", "CURSO_ACTUAL", "SECCION",
+        "DNI_MENOR", "APELLIDOS_MENOR", "NOMBRES_MENOR", "EDAD",
+        "APODERADO", "CELULAR_APODERADO", "PROGRAMA_ACTUAL", "SECCION",
         "ESTADO_ACADEMICO", "MESES_PACTADOS", "CANT_CULMINADOS",
-        "TOTAL_MODULOS_CARRERA", "CANT_FALTANTES", "AVANCE_PORCENTAJE",
-        "MODULOS_CULMINADOS", "MODULOS_FALTANTES",
+        "PROGRAMAS_CULMINADOS", "SIGUIENTE_PROGRAMA_SUGERIDO",
     ]
     st.dataframe(
         aplicar_estilo_estados(df_rec_view[cols_rec_vista]),
@@ -1537,98 +1890,89 @@ def render_tab4():
 
     st.divider()
 
-    col_ficha, col_reg_mod = st.columns([1.3, 1])
+    col_ficha, col_reg_prog = st.columns([1.3, 1])
 
     with col_ficha:
-        st.markdown("**🔍 Ficha Individual de Récord Académico**")
-        if not df_record.empty:
-            opciones_ficha = {
-                f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} ({r['CARRERA']})": r["DNI"]
-                for _, r in df_record.sort_values(["APELLIDOS", "NOMBRES"]).iterrows()
-            }
-            sel_ficha_lbl = st.selectbox("Consultar Récord Detallado de:", list(opciones_ficha.keys()), key="ficha_alu")
-            dni_ficha = opciones_ficha[sel_ficha_lbl]
-            rec_alu = df_record[df_record["DNI"] == dni_ficha].iloc[0]
+        st.markdown("**🔍 Ficha de Desarrollo y Etapas del Menor**")
+        opciones_ficha = {
+            f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']} ({r['EDAD']})": r["DNI_MENOR"]
+            for _, r in df_record.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"]).iterrows()
+        }
+        sel_ficha_lbl = st.selectbox("Consultar Ficha de:", list(opciones_ficha.keys()), key="ficha_alu")
+        dni_ficha = opciones_ficha[sel_ficha_lbl]
+        rec_alu = df_record[df_record["DNI_MENOR"] == dni_ficha].iloc[0]
 
-            fc1, fc2, fc3 = st.columns(3)
-            fc1.info(f"**Carrera:** {rec_alu['CARRERA']}")
-            fc2.info(f"**Avance:** {rec_alu['CANT_CULMINADOS']} / {rec_alu['TOTAL_MODULOS_CARRERA']} ({rec_alu['AVANCE_PORCENTAJE']})")
-            fc3.info(f"**Meses Pactados:** {rec_alu['MESES_PACTADOS']} meses")
+        fc1, fc2, fc3 = st.columns(3)
+        fc1.info(f"**Edad Actual:** {rec_alu['EDAD']}")
+        fc2.info(f"**Programa Actual:** {rec_alu['PROGRAMA_ACTUAL']}")
+        fc3.info(f"**Siguiente Etapa:** {rec_alu['SIGUIENTE_PROGRAMA_SUGERIDO']}")
 
-            car_ficha_n = normalizar_texto(rec_alu["CARRERA"])
-            malla_alu = df_malla[df_malla["CARRERA"].map(normalizar_texto) == car_ficha_n]["MODULO_OBLIGATORIO"].tolist()
+        culm_set = {normalizar_texto(x) for x in rec_alu["PROGRAMAS_CULMINADOS"].split(" / ") if x != "NINGUNO"}
+        ec_set = {normalizar_texto(x) for x in rec_alu["PROGRAMAS_EN_CURSO"].split(" / ") if x != "NINGUNO"}
 
-            culm_set = {normalizar_texto(x) for x in rec_alu["MODULOS_CULMINADOS"].split(" / ") if x != "NINGUNO"}
-            ec_set = {normalizar_texto(x) for x in rec_alu["MODULOS_EN_CURSO"].split(" / ") if x != "NINGUNO"}
-
-            if malla_alu:
-                detalle_malla = []
-                for idx_m, mod_name in enumerate(malla_alu, start=1):
-                    mn = normalizar_texto(mod_name)
-                    if mn in culm_set:
-                        sit = "✅ CULMINADO"
-                    elif mn in ec_set:
-                        sit = "🟡 EN CURSO"
-                    else:
-                        sit = "⬜ FALTA POR LLEVAR"
-                    detalle_malla.append({
-                        "N°": idx_m,
-                        "MÓDULO OBLIGATORIO": mod_name,
-                        "SITUACIÓN": sit,
-                    })
-                st.dataframe(pd.DataFrame(detalle_malla), use_container_width=True, hide_index=True)
+        detalle_etapas = []
+        for _, p_row in PROGRAMAS_EXPLORA_DEFAULT.iterrows():
+            p_name = p_row["PROGRAMA"]
+            pn = normalizar_texto(p_name)
+            if pn in culm_set:
+                sit = "✅ CULMINADO"
+            elif pn in ec_set:
+                sit = "🟡 EN CURSO"
             else:
-                st.info(
-                    f"Modalidad **CURSO LIBRE**: curso actual **{rec_alu['CURSO_ACTUAL']}** "
-                    f"({rec_alu['ESTADO_ACADEMICO']}) — {rec_alu['MESES_PACTADOS']} meses pactados."
-                )
+                sit = "⬜ PENDIENTE / NO LLEVADO"
+            detalle_etapas.append({
+                "ETAPA": p_row["ORDEN_ETAPA"],
+                "PROGRAMA EXPLORA": p_name,
+                "RANGO DE EDAD": p_row["RANGO_EDAD"],
+                "MODALIDAD": p_row["MODALIDAD"],
+                "SITUACIÓN": sit,
+            })
+        st.dataframe(pd.DataFrame(detalle_etapas), use_container_width=True, hide_index=True)
 
-    with col_reg_mod:
-        st.markdown("**➕ Registrar Módulo Llevado / Culminado**")
-        if not df_record.empty:
-            opciones_mod_alu = {
-                f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} ({r['CARRERA']})": r
-                for _, r in df_record.sort_values(["APELLIDOS", "NOMBRES"]).iterrows()
-            }
-            sel_alu_mod = st.selectbox("Alumno", list(opciones_mod_alu.keys()), key="sel_alu_mod")
-            row_alu_mod = opciones_mod_alu[sel_alu_mod]
+    with col_reg_prog:
+        st.markdown("**➕ Registrar Programa en Historial Educativo**")
+        opciones_hist_alu = {
+            f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']}": r
+            for _, r in df_record.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"]).iterrows()
+        }
+        sel_alu_hist = st.selectbox("Menor", list(opciones_hist_alu.keys()), key="sel_alu_hist")
+        row_alu_hist = opciones_hist_alu[sel_alu_hist]
 
-            with st.form("form_agregar_modulo", clear_on_submit=True):
-                mod_elegido = st.selectbox("Módulo Llevado", MODULOS_CARRERA_BASE)
-                mod_otro = st.text_input("O escribe otro nombre de módulo (si no está en la lista)").strip().upper()
-                mod_estado = st.selectbox("Estado del Módulo", ["CULMINADO", "EN CURSO"])
-                mod_fecha = st.date_input("Fecha de Registro / Culminación", value=datetime.date.today())
+        with st.form("form_agregar_historial", clear_on_submit=True):
+            prog_elegido = st.selectbox("Programa Explora", LISTA_PROGRAMAS_BASE)
+            prog_otro = st.text_input("O escribe otro taller/programa (opcional)").strip().upper()
+            prog_estado = st.selectbox("Estado del Programa", ["CULMINADO", "EN CURSO", "RETIRADO"])
+            prog_fecha = st.date_input("Fecha de Registro / Culminación", value=datetime.date.today())
 
-                if st.form_submit_button("✅ Guardar en Récord"):
-                    nombre_final_mod = mod_otro if mod_otro else mod_elegido
-                    ya_existe = False
-                    if not df_modulos.empty:
-                        ya_existe = (
-                            (df_modulos["DNI"] == row_alu_mod["DNI"])
-                            & (df_modulos["MODULO_LLEVADO"] == nombre_final_mod)
-                            & (df_modulos["ESTADO_MODULO"] == mod_estado)
-                        ).any()
+            if st.form_submit_button("✅ Guardar en Historial Educativo"):
+                nombre_final_prog = prog_otro if prog_otro else prog_elegido
+                ya_existe = False
+                if not df_historial.empty:
+                    ya_existe = (
+                        (df_historial["DNI"] == row_alu_hist["DNI_MENOR"])
+                        & (df_historial["PROGRAMA"] == nombre_final_prog)
+                        & (df_historial["ESTADO DEL PROGRAMA"] == prog_estado)
+                    ).any()
 
-                    if ya_existe:
-                        st.warning(f"El módulo {nombre_final_mod} ({mod_estado}) ya está registrado para este alumno.")
-                    else:
-                        nueva_fila_mod = pd.DataFrame([{
-                            "DNI": row_alu_mod["DNI"],
-                            "APELLIDOS": row_alu_mod["APELLIDOS"],
-                            "NOMBRES": row_alu_mod["NOMBRES"],
-                            "CARRERA": row_alu_mod["CARRERA"],
-                            "MODULO_LLEVADO": nombre_final_mod,
-                            "ESTADO_MODULO": mod_estado,
-                            "FECHA_REGISTRO": mod_fecha.strftime("%Y-%m-%d"),
-                        }])
-                        df_mod_upd = pd.concat([df_modulos, nueva_fila_mod], ignore_index=True)
-                        conn.update(worksheet="MODULOS_LLEVADOS", data=df_mod_upd)
-                        sincronizar_record_en_sheets(
-                            construir_record_academico(df_alumnos, df_mod_upd, df_malla)
-                        )
-                        st.cache_data.clear()
-                        st.success(f"Módulo {nombre_final_mod} ({mod_estado}) agregado a {row_alu_mod['APELLIDOS']}, {row_alu_mod['NOMBRES']}.")
-                        st.rerun()
+                if ya_existe:
+                    st.warning(f"El programa {nombre_final_prog} ({prog_estado}) ya está registrado para este menor.")
+                else:
+                    nueva_fila_hist = pd.DataFrame([{
+                        "DNI": row_alu_hist["DNI_MENOR"],
+                        "APELLIDOS": row_alu_hist["APELLIDOS_MENOR"],
+                        "NOMBRES": row_alu_hist["NOMBRES_MENOR"],
+                        "PROGRAMA": nombre_final_prog,
+                        "ESTADO DEL PROGRAMA": prog_estado,
+                        "FECHA REGISTRO": prog_fecha.strftime("%Y-%m-%d"),
+                    }])
+                    df_hist_upd = pd.concat([df_historial[HISTORIAL_COLS_SHEET], nueva_fila_hist], ignore_index=True)
+                    conn.update(worksheet="HISTORIAL EDUCATIVO", data=df_hist_upd)
+                    st.cache_data.clear()
+                    st.success(
+                        f"Programa {nombre_final_prog} ({prog_estado}) agregado al historial de "
+                        f"{row_alu_hist['APELLIDOS_MENOR']}, {row_alu_hist['NOMBRES_MENOR']}."
+                    )
+                    st.rerun()
 
 
 with tab4:
@@ -1636,22 +1980,26 @@ with tab4:
 
 
 # ==============================================================================
-# PESTAÑA 5: CURSOS DISPONIBLES Y MALLAS DE CARRERAS
+# PESTAÑA 5: PROGRAMAS DISPONIBLES Y SECCIONES (CATÁLOGO EXPLORA)
 # ==============================================================================
 @_fragment
 def render_tab5():
-    st.subheader("Oferta de Cursos y Secciones Disponibles")
+    st.subheader("Oferta de Programas y Secciones Disponibles")
 
     if not df_catalogo.empty:
-        alu_vigentes = df_maestro[df_maestro["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"])]
-        conteo_sec = (
-            alu_vigentes.groupby(["CURSO", "SECCION"], as_index=False)
-            .agg(ALUMNOS_INSCRITOS=("DNI", "count"))
-        )
-        df_oferta = df_catalogo.merge(conteo_sec, on=["CURSO", "SECCION"], how="left")
-        df_oferta["ALUMNOS_INSCRITOS"] = df_oferta["ALUMNOS_INSCRITOS"].fillna(0).astype(int)
+        if not df_maestro.empty:
+            alu_vigentes = df_maestro[df_maestro["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"])]
+            conteo_sec = (
+                alu_vigentes.groupby(["PROGRAMA", "SECCION"], as_index=False)
+                .agg(NIÑOS_INSCRITOS=("DNI_MENOR", "count"))
+            )
+            df_oferta = df_catalogo.merge(conteo_sec, on=["PROGRAMA", "SECCION"], how="left")
+            df_oferta["NIÑOS_INSCRITOS"] = df_oferta["NIÑOS_INSCRITOS"].fillna(0).astype(int)
+        else:
+            df_oferta = df_catalogo.copy()
+            df_oferta["NIÑOS_INSCRITOS"] = 0
 
-        o1, o2, o3 = st.columns(3)
+        o1, o2, o3, o4 = st.columns(4)
         filtro_est_cat = o1.selectbox(
             "Estado de Sección",
             ["DISPONIBLES (ACTIVO + PROGRAMADO)", "TODOS", "ACTIVO", "PROGRAMADO", "TERMINADO"],
@@ -1662,7 +2010,12 @@ def render_tab5():
             ["TODOS", "MAÑANA", "TARDE", "NOCHE"],
             key="oferta_turno",
         )
-        busq_curso_cat = normalizar_texto(o3.text_input("Buscar Curso o Docente", key="oferta_busq"))
+        filtro_mod_cat = o3.selectbox(
+            "Modalidad",
+            ["TODAS", "CON ACOMPAÑAMIENTO", "INDEPENDIENTE"],
+            key="oferta_mod",
+        )
+        busq_prog_cat = normalizar_texto(o4.text_input("Buscar Programa, Docente o Auxiliar", key="oferta_busq"))
 
         if filtro_est_cat == "DISPONIBLES (ACTIVO + PROGRAMADO)":
             df_oferta = df_oferta[df_oferta["ESTADO"].isin(["ACTIVO", "PROGRAMADO"])]
@@ -1672,69 +2025,186 @@ def render_tab5():
         if filtro_turno_cat != "TODOS":
             df_oferta = df_oferta[df_oferta["TURNO"] == filtro_turno_cat]
 
-        if busq_curso_cat:
-            idx_cat_busq = construir_indice_busqueda(df_oferta, ["CURSO", "DOCENTE"])
-            df_oferta = df_oferta[idx_cat_busq.str.contains(busq_curso_cat, regex=False, na=False)]
+        if filtro_mod_cat != "TODAS":
+            df_oferta = df_oferta[df_oferta["MODALIDAD"] == filtro_mod_cat]
+
+        if busq_prog_cat:
+            idx_cat_busq = construir_indice_busqueda(df_oferta, ["PROGRAMA", "DOCENTE", "AUXILIAR"])
+            df_oferta = df_oferta[idx_cat_busq.str.contains(busq_prog_cat, regex=False, na=False)]
 
         cols_oferta = [
-            "CURSO", "SECCION", "TURNO", "DIAS", "HORARIO", "DOCENTE",
-            "AMBIENTE", "FECHA_INICIO", "FECHA_TERMINO", "ALUMNOS_INSCRITOS", "ESTADO",
+            "PROGRAMA", "RANGO DE EDAD", "MODALIDAD", "SECCION", "TURNO",
+            "DIAS", "HORARIO", "DOCENTE", "AUXILIAR", "AMBIENTE",
+            "FECHA INICIO", "FECHA TERMINO", "NIÑOS_INSCRITOS", "ESTADO",
         ]
+        cols_oferta = [c for c in cols_oferta if c in df_oferta.columns]
         st.dataframe(
             aplicar_estilo_estados(df_oferta[cols_oferta]),
             use_container_width=True,
             hide_index=True,
         )
     else:
-        st.info("No hay cursos registrados en CATALOGO todavía.")
+        st.info("No hay secciones registradas en CATALOGO todavía.")
 
     st.divider()
-    st.subheader("Carreras Técnicas y Módulos Obligatorios")
+    st.subheader("Estructura Pedagógica por Etapas — Explora")
 
     mc1, mc2, mc3, mc4 = st.columns(4)
-    n_cosmeto = len(df_malla[df_malla["CARRERA"] == "COSMETOLOGIA"])
-    n_cosmetria = len(df_malla[df_malla["CARRERA"] == "COSMETRIA"])
-    mc1.info(f"**COSMETOLOGÍA**\n\n{n_cosmeto} módulos obligatorios")
-    mc2.info(f"**COSMETRÍA**\n\n{n_cosmetria} módulos obligatorios")
-    mc3.info("**BARBERÍA**\n\n7 meses base (+2 o +3 meses prórroga)")
-    mc4.info("**CURSO LIBRE**\n\nMódulo independiente (sin malla)")
+    mc1.info("**👶 EXPLORA BABY**\\n\\n4 a 11 meses · Con acompañamiento")
+    mc2.info("**🧸 EXPLORA KIDS**\\n\\n1 a 2 años · Con acompañamiento")
+    mc3.info("**🎨 EXPLORA JUNIOR**\\n\\n2 a 3 años · Con acompañamiento")
+    mc4.info("**🎒 EXPLORA PRE KINDER**\\n\\n2 a 3 años · Independiente")
 
-    sel_malla_car = st.selectbox(
-        "Ver Malla Curricular de:",
-        ["TODAS", "COSMETOLOGIA", "COSMETRIA", "BARBERIA"],
-        key="malla_ver_car",
-    )
-    df_malla_vis = df_malla if sel_malla_car == "TODAS" else df_malla[df_malla["CARRERA"] == sel_malla_car]
-    st.dataframe(aplicar_estilo_estados(df_malla_vis), use_container_width=True, hide_index=True)
-
-    if tiene_hoja_malla:
-        with st.expander("➕ Agregar Módulo Obligatorio a una Carrera"):
-            with st.form("form_agregar_malla", clear_on_submit=True):
-                mm1, mm2, mm3 = st.columns(3)
-                m_car_nueva = mm1.selectbox("Carrera", ["COSMETOLOGIA", "COSMETRIA", "BARBERIA"])
-                m_mod_nuevo = mm2.text_input("Nombre del Módulo Obligatorio").strip().upper()
-                m_dur_nueva = mm3.number_input("Duración Base (meses)", min_value=1, max_value=24, value=3)
-                m_obs_nueva = st.text_input("Observación", value="Módulo obligatorio de carrera").strip()
-
-                if st.form_submit_button("✅ Guardar en Malla Curricular"):
-                    if not m_mod_nuevo:
-                        st.error("Escribe el nombre del módulo.")
-                    else:
-                        nueva_malla_row = pd.DataFrame([{
-                            "CARRERA": m_car_nueva,
-                            "MODULO_OBLIGATORIO": m_mod_nuevo,
-                            "DURACION_MESES_BASE": int(m_dur_nueva),
-                            "OBSERVACION": m_obs_nueva,
-                        }])
-                        df_malla_upd = pd.concat([df_malla, nueva_malla_row], ignore_index=True)
-                        conn.update(worksheet="MALLA_CARRERAS", data=df_malla_upd)
-                        sincronizar_record_en_sheets(
-                            construir_record_academico(df_alumnos, df_modulos, df_malla_upd)
-                        )
-                        st.cache_data.clear()
-                        st.success(f"Módulo {m_mod_nuevo} agregado a {m_car_nueva}.")
-                        st.rerun()
+    st.dataframe(PROGRAMAS_EXPLORA_DEFAULT, use_container_width=True, hide_index=True)
 
 
 with tab5:
     render_tab5()
+
+
+# ==============================================================================
+# PESTAÑA 6: PERSONAL Y PLANILLA (TRABAJADORES + INFORMACIÓN LABORAL)
+# ==============================================================================
+@_fragment
+def render_tab6():
+    st.subheader("Gestión de Personal y Contratos Laborales")
+
+    total_trab = len(df_trabajadores)
+    contratos_vig = (
+        df_laboral[df_laboral["ESTADO_CONTRATO"] == "VIGENTE"]
+        if not df_laboral.empty
+        else pd.DataFrame()
+    )
+    masa_salarial = contratos_vig["REMUNERACIÓN PERCIBIDA"].sum() if not contratos_vig.empty else 0.0
+
+    p1, p2, p3 = st.columns(3)
+    p1.metric("Personal Registrado", total_trab)
+    p2.metric("Contratos Vigentes", len(contratos_vig))
+    p3.metric("Planilla Mensual Vigente", f"S/ {masa_salarial:,.2f}")
+
+    st.divider()
+
+    sub_tab_contratos, sub_tab_ficha = st.tabs([
+        "📄 Información Laboral y Contratos",
+        "🪪 Directorio de Trabajadores",
+    ])
+
+    with sub_tab_contratos:
+        if not df_laboral.empty:
+            cols_lab_vis = [
+                "DNI", "APELLIDOS", "NOMBRES", "MODALIDAD CONTRACTUAL",
+                "REMUNERACIÓN PERCIBIDA", "FECHA INGRESO", "DIAS LABORALES",
+                "HORARIO", "FECHA DE SALIDA", "DURACIÓN DEL CONTRATO ", "ESTADO_CONTRATO",
+            ]
+            st.dataframe(
+                aplicar_estilo_estados(df_laboral[cols_lab_vis]),
+                use_container_width=True,
+                hide_index=True,
+            )
+        else:
+            st.info("No hay registros contractuales en INFORMACIÓN LABORAL todavía.")
+
+        with st.expander("➕ Registrar o Renovar Contrato Laboral", expanded=False):
+            if df_trabajadores.empty:
+                st.warning("Primero registra al trabajador en la pestaña '🪪 Directorio de Trabajadores'.")
+            else:
+                opciones_trab = {
+                    f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} ({r['FORMACIÓN ACADÉMICA']})": r
+                    for _, r in df_trabajadores.sort_values(["APELLIDOS", "NOMBRES"]).iterrows()
+                }
+                sel_trab_lbl = st.selectbox("Seleccionar Trabajador", list(opciones_trab.keys()), key="lab_sel_trab")
+                row_trab = opciones_trab[sel_trab_lbl]
+
+                with st.form("form_nuevo_contrato", clear_on_submit=True):
+                    lc1, lc2 = st.columns(2)
+                    l_modalidad = lc1.selectbox(
+                        "Modalidad Contractual",
+                        ["PLANILLA (MYPE / RÉGIMEN GENERAL)", "RECIBO POR HONORARIOS (LOCACIÓN)", "MEDIO TIEMPO / POR HORAS", "PRÁCTICAS PREPROFESIONALES"],
+                    )
+                    l_remuneracion = lc2.number_input("Remuneración Mensual Percibida (S/)", min_value=0.0, value=1200.0, step=50.0)
+
+                    lc3, lc4 = st.columns(2)
+                    l_dias = lc3.text_input("Días Laborales (ej. LU - SA, LU - MI - VI)").strip().upper()
+                    l_horario = lc4.text_input("Horario Laboral (ej. 8:30 AM A 6:30 PM)").strip().upper()
+
+                    lc5, lc6 = st.columns(2)
+                    l_fecha_ing = lc5.date_input("Fecha de Inicio de Contrato", value=datetime.date.today())
+                    l_fecha_sal = lc6.date_input("Fecha de Salida / Término (dejar vacío si es indefinido)", value=None)
+
+                    if st.form_submit_button("✅ Guardar Contrato Laboral"):
+                        f_ing_str = l_fecha_ing.strftime("%Y-%m-%d")
+                        f_sal_str = l_fecha_sal.strftime("%Y-%m-%d") if l_fecha_sal else ""
+                        duracion_str = calcular_duracion_contrato(f_ing_str, f_sal_str)
+
+                        nuevo_contrato = pd.DataFrame([{
+                            "DNI": row_trab["DNI"],
+                            "APELLIDOS": row_trab["APELLIDOS"],
+                            "NOMBRES": row_trab["NOMBRES"],
+                            "MODALIDAD CONTRACTUAL": l_modalidad,
+                            "REMUNERACIÓN PERCIBIDA": float(l_remuneracion),
+                            "FECHA INGRESO": f_ing_str,
+                            "DIAS LABORALES": l_dias,
+                            "HORARIO": l_horario,
+                            "FECHA DE SALIDA": f_sal_str,
+                            "DURACIÓN DEL CONTRATO ": duracion_str,
+                        }])
+                        df_lab_upd = pd.concat([df_laboral[LABORAL_COLS_SHEET], nuevo_contrato], ignore_index=True)
+                        conn.update(worksheet="INFORMACIÓN LABORAL", data=df_lab_upd)
+                        st.cache_data.clear()
+                        st.success(f"Contrato registrado para {row_trab['APELLIDOS']}, {row_trab['NOMBRES']}.")
+                        st.rerun()
+
+    with sub_tab_ficha:
+        if not df_trabajadores.empty:
+            st.dataframe(
+                aplicar_estilo_estados(df_trabajadores[TRABAJADORES_COLS_SHEET]),
+                use_container_width=True,
+                hide_index=True,
+            )
+        else:
+            st.info("No hay trabajadores registrados en TRABAJADORES todavía.")
+
+        with st.expander("➕ Registrar Nuevo Trabajador (Docente / Auxiliar / Administrativo)", expanded=False):
+            with st.form("form_nuevo_trabajador", clear_on_submit=True):
+                t1, t2 = st.columns(2)
+                t_dni = t1.text_input("DNI (8 dígitos)").strip()
+                t_cel = t2.text_input("Celular").strip()
+
+                t3, t4 = st.columns(2)
+                t_ape = t3.text_input("Apellidos").strip().upper()
+                t_nom = t4.text_input("Nombres").strip().upper()
+
+                t5, t6 = st.columns(2)
+                t_formacion = t5.text_input("Formación Académica (ej. LIC. EDUCACIÓN INICIAL, TÉCNICA EN ENFERMERÍA)").strip().upper()
+                t_fnac = t6.date_input(
+                    "Fecha de Nacimiento",
+                    value=datetime.date(1995, 1, 1),
+                    min_value=datetime.date(1950, 1, 1),
+                    max_value=datetime.date.today(),
+                )
+
+                if st.form_submit_button("✅ Guardar Trabajador"):
+                    if not t_dni or not t_ape or not t_nom:
+                        st.error("Completa DNI, Apellidos y Nombres.")
+                    elif not df_trabajadores.empty and t_dni.zfill(8) in df_trabajadores["DNI"].values:
+                        st.warning("Ese DNI ya está registrado en TRABAJADORES.")
+                    else:
+                        edad_t = calcular_edad_adulto(t_fnac)
+                        nuevo_trab = pd.DataFrame([{
+                            "DNI": t_dni.zfill(8),
+                            "APELLIDOS": t_ape,
+                            "NOMBRES": t_nom,
+                            "CELULAR": t_cel,
+                            "FORMACIÓN ACADÉMICA": t_formacion,
+                            "FECHA DE NACIMIENTO": t_fnac.strftime("%Y-%m-%d"),
+                            "EDAD": edad_t,
+                        }])
+                        df_trab_upd = pd.concat([df_trabajadores[TRABAJADORES_COLS_SHEET], nuevo_trab], ignore_index=True)
+                        conn.update(worksheet="TRABAJADORES", data=df_trab_upd)
+                        st.cache_data.clear()
+                        st.success(f"Trabajador registrado: {t_ape}, {t_nom} ({edad_t} años).")
+                        st.rerun()
+
+
+with tab6:
+    render_tab6()
