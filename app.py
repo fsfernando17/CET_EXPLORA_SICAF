@@ -67,6 +67,7 @@ PROGRAMAS_EXPLORA_DEFAULT = pd.DataFrame(
 )
 
 LISTA_PROGRAMAS_BASE = PROGRAMAS_EXPLORA_DEFAULT["PROGRAMA"].tolist()
+DIAS_SEMANA_OPCIONES = ["LU", "MA", "MI", "JU", "VI", "SA", "DO"]
 
 # Esquema exacto de las hojas en Google Sheets (BASE DE DATOS EXPLORA)
 ALUMNOS_ROW1_GROUPS = [
@@ -100,7 +101,7 @@ TRABAJADORES_COLS_SHEET = [
     "DNI", "APELLIDOS", "NOMBRES", "CELULAR", "FORMACIÓN ACADÉMICA", "FECHA DE NACIMIENTO", "EDAD"
 ]
 LABORAL_COLS_SHEET = [
-    "DNI", "APELLIDOS", "NOMBRES", "MODALIDAD CONTRACTUAL", "REMUNERACIÓN PERCIBIDA",
+    "DNI", "APELLIDOS", "NOMBRES", "MODALIDAD CONTRACTUAL", "CARGO", "REMUNERACIÓN PERCIBIDA",
     "FECHA INGRESO", "DIAS LABORALES", "HORARIO", "FECHA DE SALIDA", "DURACIÓN DEL CONTRATO "
 ]
 
@@ -138,6 +139,64 @@ def normalizar_texto(texto):
     return "".join(
         c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn"
     )
+
+
+def formatear_dias_seleccionados(dias_lista):
+    if not dias_lista:
+        return ""
+    ordenados = [d for d in DIAS_SEMANA_OPCIONES if d in dias_lista]
+    extras = [d for d in dias_lista if d not in DIAS_SEMANA_OPCIONES]
+    return " - ".join(ordenados + extras)
+
+
+def parsear_dias_guardados(dias_str):
+    txt = normalizar_texto(dias_str)
+    if not txt:
+        return []
+    tokens = [t.strip() for t in txt.replace(",", "-").replace("/", "-").split("-") if t.strip()]
+    if len(tokens) == 2 and tokens[0] in DIAS_SEMANA_OPCIONES and tokens[1] in DIAS_SEMANA_OPCIONES:
+        i1 = DIAS_SEMANA_OPCIONES.index(tokens[0])
+        i2 = DIAS_SEMANA_OPCIONES.index(tokens[1])
+        if i2 > i1 + 1 and tokens[0] == "LU" and tokens[1] in ("VI", "SA"):
+            return DIAS_SEMANA_OPCIONES[i1 : i2 + 1]
+    return [t for t in tokens if t in DIAS_SEMANA_OPCIONES]
+
+
+def formatear_hora_12h(t_val):
+    if t_val is None:
+        return ""
+    hora_12 = t_val.hour % 12 or 12
+    sufijo = "AM" if t_val.hour < 12 else "PM"
+    return f"{hora_12}:{t_val.minute:02d} {sufijo}"
+
+
+def formatear_rango_horario(h_inicio, h_fin):
+    if h_inicio is None or h_fin is None:
+        return ""
+    return f"{formatear_hora_12h(h_inicio)} A {formatear_hora_12h(h_fin)}"
+
+
+def parsear_rango_horario(horario_str, default_ini=datetime.time(9, 0), default_fin=datetime.time(13, 0)):
+    txt = normalizar_texto(horario_str)
+    if not txt:
+        return default_ini, default_fin
+    partes = [p.strip() for p in txt.split(" A ") if p.strip()]
+    if len(partes) != 2:
+        partes = [p.strip() for p in txt.split("-") if p.strip()]
+    if len(partes) != 2:
+        return default_ini, default_fin
+
+    def _parse_single_time(s):
+        for fmt in ("%I:%M %p", "%I:%M%p", "%H:%M"):
+            try:
+                return datetime.datetime.strptime(s.strip(), fmt).time()
+            except ValueError:
+                continue
+        return None
+
+    t1 = _parse_single_time(partes[0])
+    t2 = _parse_single_time(partes[1])
+    return (t1 or default_ini), (t2 or default_fin)
 
 
 def construir_indice_busqueda(df, columnas):
@@ -872,7 +931,7 @@ def obtener_datos_sistema():
         ]
 
     if not df_laboral.empty:
-        for col in ["APELLIDOS", "NOMBRES", "MODALIDAD CONTRACTUAL", "DIAS LABORALES", "HORARIO"]:
+        for col in ["APELLIDOS", "NOMBRES", "MODALIDAD CONTRACTUAL", "CARGO", "DIAS LABORALES", "HORARIO"]:
             df_laboral[col] = (
                 df_laboral[col]
                 .fillna("")
@@ -1219,8 +1278,8 @@ def render_tab1():
                     prog_sugerido = sugerir_programa_por_edad(row_ant["FECHA_NACIMIENTO"])
 
                     st.info(
-                        f"👶 **{row_ant['APELLIDOS_MENOR']}, {row_ant['NOMBRES_MENOR']}** (DNI: `{dni_ant}` | Edad actual: `{edad_ant}`)\\n\\n"
-                        f"👨‍👩‍👧 **Apoderado:** {row_ant['APELLIDOS_APODERADO']}, {row_ant['NOMBRES_APODERADO']} (Cel: `{row_ant['CELULAR_APODERADO'] or 'S/N'}`)\\n\\n"
+                        f"👶 **{row_ant['APELLIDOS_MENOR']}, {row_ant['NOMBRES_MENOR']}** (DNI: `{dni_ant}` | Edad actual: `{edad_ant}`)\n\n"
+                        f"👨‍👩‍👧 **Apoderado:** {row_ant['APELLIDOS_APODERADO']}, {row_ant['NOMBRES_APODERADO']} (Cel: `{row_ant['CELULAR_APODERADO'] or 'S/N'}`)\n\n"
                         f"**Programa que culmina:** {row_ant['PROGRAMA']} ({row_ant['SECCION']}) | **Sugerido por edad:** `{prog_sugerido}`"
                     )
 
@@ -1345,7 +1404,7 @@ def render_tab1():
                     ]
 
                     st.info(
-                        f"👶 **{row_par['APELLIDOS_MENOR']}, {row_par['NOMBRES_MENOR']}** (DNI: `{dni_par}`)\\n\\n"
+                        f"👶 **{row_par['APELLIDOS_MENOR']}, {row_par['NOMBRES_MENOR']}** (DNI: `{dni_par}`)\n\n"
                         f"**Programas actuales activos (se mantendrán activos):** "
                         f"{', '.join(detalle_activos) if detalle_activos else 'Ninguno activo'}"
                     )
@@ -1546,6 +1605,13 @@ def render_tab1():
                     (df_trabajadores["NOMBRES"] + " " + df_trabajadores["APELLIDOS"]).str.strip().unique().tolist()
                 )
 
+            hora_ini_def = datetime.time(9, 0) if c_turno == "MAÑANA" else (
+                datetime.time(15, 30) if c_turno == "TARDE" else datetime.time(18, 30)
+            )
+            hora_fin_def = datetime.time(13, 0) if c_turno == "MAÑANA" else (
+                datetime.time(17, 30) if c_turno == "TARDE" else datetime.time(20, 30)
+            )
+
             with st.form("form_nuevo_catalogo", clear_on_submit=True):
                 cat_c1, cat_c2 = st.columns(2)
                 cat_c1.text_input(
@@ -1567,9 +1633,15 @@ def render_tab1():
                     index=0 if mod_default == "CON ACOMPAÑAMIENTO" else 1,
                 )
 
-                cat_c3, cat_c4 = st.columns(2)
-                c_dias = cat_c3.text_input("Días (ej. LU - MI - VI, MA - JU - SA)").strip().upper()
-                c_horario = cat_c4.text_input("Horario (ej. 9:00 AM A 1:00 PM)").strip().upper()
+                c_dias_sel = st.multiselect(
+                    "Días de Clase",
+                    DIAS_SEMANA_OPCIONES,
+                    default=["LU", "MI", "VI"],
+                    key="cat_new_dias_ms",
+                )
+                cat_h1, cat_h2 = st.columns(2)
+                c_hora_ini = cat_h1.time_input("Hora de Inicio", value=hora_ini_def, step=900, key="cat_new_h_ini")
+                c_hora_fin = cat_h2.time_input("Hora de Término", value=hora_fin_def, step=900, key="cat_new_h_fin")
 
                 cat_c5, cat_c6 = st.columns(2)
                 if len(lista_personal) > 1:
@@ -1590,6 +1662,10 @@ def render_tab1():
                 if st.form_submit_button(f"✅ Guardar Sección ({c_seccion})"):
                     if not c_programa:
                         st.error("Selecciona o escribe el nombre del Programa.")
+                    elif not c_dias_sel:
+                        st.error("Selecciona al menos un día de clase.")
+                    elif c_hora_fin <= c_hora_ini:
+                        st.error("La hora de término debe ser posterior a la hora de inicio.")
                     else:
                         c_seccion_final, secs_actuales = obtener_siguiente_seccion(df_catalogo, c_programa, c_turno)
                         if c_seccion_final in secs_actuales:
@@ -1599,13 +1675,16 @@ def render_tab1():
                             f_ini_str = c_fecha_inicio.strftime("%Y-%m-%d") if c_fecha_inicio else ""
                             f_fin_str = c_fecha_termino.strftime("%Y-%m-%d") if c_fecha_termino else ""
                             estado_inicial_sec = determinar_estado_catalogo(f_ini_str, f_fin_str, "", hoy_reg)
+                            c_dias_fmt = formatear_dias_seleccionados(c_dias_sel)
+                            c_horario_fmt = formatear_rango_horario(c_hora_ini, c_hora_fin)
+
                             nueva_sec = pd.DataFrame([{
                                 "PROGRAMA": c_programa,
                                 "RANGO DE EDAD": c_rango_edad,
                                 "MODALIDAD": c_modalidad,
                                 "TURNO": c_turno,
-                                "DIAS": c_dias,
-                                "HORARIO": c_horario,
+                                "DIAS": c_dias_fmt,
+                                "HORARIO": c_horario_fmt,
                                 "SECCION": c_seccion_final,
                                 "DOCENTE": c_docente,
                                 "AUXILIAR": c_auxiliar,
@@ -2043,6 +2122,131 @@ def render_tab5():
             use_container_width=True,
             hide_index=True,
         )
+
+        with st.expander("✏️ Editar Programa / Sección Existente", expanded=False):
+            opciones_cat_edit = {
+                f"{r['PROGRAMA']} — Sección {r['SECCION']} [{r['ESTADO']}] ({r['TURNO']} | {r['DIAS']} | {r['HORARIO']})": idx
+                for idx, r in df_catalogo.iterrows()
+            }
+            sel_cat_edit_lbl = st.selectbox(
+                "Selecciona el Programa y Sección a modificar",
+                list(opciones_cat_edit.keys()),
+                key="cat_edit_sel_row",
+            )
+            idx_cat_ed = opciones_cat_edit[sel_cat_edit_lbl]
+            row_cat_ed = df_catalogo.loc[idx_cat_ed]
+
+            lista_personal_base = ["SIN ASIGNAR"]
+            if not df_trabajadores.empty:
+                lista_personal_base += sorted(
+                    (df_trabajadores["NOMBRES"] + " " + df_trabajadores["APELLIDOS"]).str.strip().unique().tolist()
+                )
+
+            doc_actual = str(row_cat_ed.get("DOCENTE", "")).strip().upper()
+            aux_actual = str(row_cat_ed.get("AUXILIAR", "")).strip().upper()
+
+            opciones_doc_ed = list(dict.fromkeys(
+                lista_personal_base + ([doc_actual] if doc_actual else [])
+            ))
+            opciones_aux_ed = list(dict.fromkeys(
+                lista_personal_base + ([aux_actual] if aux_actual else [])
+            ))
+
+            idx_doc_def = opciones_doc_ed.index(doc_actual) if doc_actual in opciones_doc_ed else 0
+            idx_aux_def = opciones_aux_ed.index(aux_actual) if aux_actual in opciones_aux_ed else 0
+
+            turnos_lista = ["MAÑANA", "TARDE", "NOCHE"]
+            turno_act = str(row_cat_ed.get("TURNO", "MAÑANA")).strip().upper()
+            idx_turno_ed = turnos_lista.index(turno_act) if turno_act in turnos_lista else 0
+
+            mods_lista = ["CON ACOMPAÑAMIENTO", "INDEPENDIENTE"]
+            mod_act = str(row_cat_ed.get("MODALIDAD", "CON ACOMPAÑAMIENTO")).strip().upper()
+            idx_mod_ed = mods_lista.index(mod_act) if mod_act in mods_lista else 0
+
+            estados_cat_lista = ["ACTIVO", "PROGRAMADO", "TERMINADO"]
+            est_cat_act = str(row_cat_ed.get("ESTADO", "ACTIVO")).strip().upper()
+            idx_est_cat_ed = estados_cat_lista.index(est_cat_act) if est_cat_act in estados_cat_lista else 0
+
+            dias_ed_default = parsear_dias_guardados(row_cat_ed.get("DIAS", ""))
+            h_ini_ed_def, h_fin_ed_def = parsear_rango_horario(row_cat_ed.get("HORARIO", ""))
+
+            f_ini_ed_def = parsear_fecha_segura(row_cat_ed.get("FECHA INICIO")) or datetime.date.today()
+            f_fin_ed_def = parsear_fecha_segura(row_cat_ed.get("FECHA TERMINO"))
+
+            with st.form(f"form_editar_catalogo_{idx_cat_ed}", clear_on_submit=False):
+                ec1, ec2, ec3 = st.columns([1.4, 0.8, 1])
+                ed_programa = ec1.text_input("Programa / Curso", value=str(row_cat_ed["PROGRAMA"])).strip().upper()
+                ed_seccion = ec2.text_input("Sección", value=str(row_cat_ed["SECCION"])).strip().upper()
+                ed_rango_edad = ec3.text_input("Rango de Edad", value=str(row_cat_ed.get("RANGO DE EDAD", ""))).strip().upper()
+
+                ec4, ec5, ec6 = st.columns(3)
+                ed_modalidad = ec4.selectbox("Modalidad", mods_lista, index=idx_mod_ed)
+                ed_turno = ec5.selectbox("Turno", turnos_lista, index=idx_turno_ed)
+                ed_estado = ec6.selectbox("Estado", estados_cat_lista, index=idx_est_cat_ed)
+
+                ed_dias_sel = st.multiselect(
+                    "Días de Clase",
+                    DIAS_SEMANA_OPCIONES,
+                    default=dias_ed_default,
+                )
+                eh1, eh2 = st.columns(2)
+                ed_hora_ini = eh1.time_input("Hora de Inicio", value=h_ini_ed_def, step=900)
+                ed_hora_fin = eh2.time_input("Hora de Término", value=h_fin_ed_def, step=900)
+
+                ed_p1, ed_p2 = st.columns(2)
+                ed_docente_sel = ed_p1.selectbox("Docente Responsable", opciones_doc_ed, index=idx_doc_def)
+                ed_docente_otro = ed_p1.text_input(
+                    "O escribir otro Docente (opcional)",
+                    value="",
+                    placeholder="Dejar vacío para usar el seleccionado arriba",
+                ).strip().upper()
+
+                ed_auxiliar_sel = ed_p2.selectbox("Auxiliar Asignada", opciones_aux_ed, index=idx_aux_def)
+                ed_auxiliar_otro = ed_p2.text_input(
+                    "O escribir otra Auxiliar (opcional)",
+                    value="",
+                    placeholder="Dejar vacío para usar la seleccionada arriba",
+                ).strip().upper()
+
+                ed_f1, ed_f2, ed_f3 = st.columns(3)
+                ed_ambiente = ed_f1.text_input("Ambiente / Sala", value=str(row_cat_ed.get("AMBIENTE", ""))).strip().upper()
+                ed_fecha_ini = ed_f2.date_input("Fecha de Inicio", value=f_ini_ed_def)
+                ed_fecha_fin = ed_f3.date_input("Fecha de Término (opcional)", value=f_fin_ed_def)
+
+                if st.form_submit_button("💾 Guardar Cambios del Programa / Sección"):
+                    if not ed_programa or not ed_seccion:
+                        st.error("El nombre del Programa y la Sección son obligatorios.")
+                    elif not ed_dias_sel:
+                        st.error("Selecciona al menos un día de clase.")
+                    elif ed_hora_fin <= ed_hora_ini:
+                        st.error("La hora de término debe ser posterior a la hora de inicio.")
+                    else:
+                        doc_final = ed_docente_otro if ed_docente_otro else (
+                            "" if ed_docente_sel == "SIN ASIGNAR" else ed_docente_sel
+                        )
+                        aux_final = ed_auxiliar_otro if ed_auxiliar_otro else (
+                            "" if ed_auxiliar_sel == "SIN ASIGNAR" else ed_auxiliar_sel
+                        )
+
+                        df_cat_upd = df_catalogo[CATALOGO_COLS_SHEET].copy()
+                        df_cat_upd.at[idx_cat_ed, "PROGRAMA"] = ed_programa
+                        df_cat_upd.at[idx_cat_ed, "RANGO DE EDAD"] = ed_rango_edad
+                        df_cat_upd.at[idx_cat_ed, "MODALIDAD"] = ed_modalidad
+                        df_cat_upd.at[idx_cat_ed, "TURNO"] = ed_turno
+                        df_cat_upd.at[idx_cat_ed, "DIAS"] = formatear_dias_seleccionados(ed_dias_sel)
+                        df_cat_upd.at[idx_cat_ed, "HORARIO"] = formatear_rango_horario(ed_hora_ini, ed_hora_fin)
+                        df_cat_upd.at[idx_cat_ed, "SECCION"] = ed_seccion
+                        df_cat_upd.at[idx_cat_ed, "DOCENTE"] = doc_final
+                        df_cat_upd.at[idx_cat_ed, "AUXILIAR"] = aux_final
+                        df_cat_upd.at[idx_cat_ed, "AMBIENTE"] = ed_ambiente
+                        df_cat_upd.at[idx_cat_ed, "FECHA INICIO"] = ed_fecha_ini.strftime("%Y-%m-%d") if ed_fecha_ini else ""
+                        df_cat_upd.at[idx_cat_ed, "FECHA TERMINO"] = ed_fecha_fin.strftime("%Y-%m-%d") if ed_fecha_fin else ""
+                        df_cat_upd.at[idx_cat_ed, "ESTADO"] = ed_estado
+
+                        conn.update(worksheet="CATALOGO", data=df_cat_upd)
+                        st.cache_data.clear()
+                        st.success(f"Sección actualizada: {ed_programa} — {ed_seccion}.")
+                        st.rerun()
     else:
         st.info("No hay secciones registradas en CATALOGO todavía.")
 
@@ -2050,10 +2254,10 @@ def render_tab5():
     st.subheader("Estructura Pedagógica por Etapas — Explora")
 
     mc1, mc2, mc3, mc4 = st.columns(4)
-    mc1.info("**👶 EXPLORA BABY**\\n\\n4 a 11 meses · Con acompañamiento")
-    mc2.info("**🧸 EXPLORA KIDS**\\n\\n1 a 2 años · Con acompañamiento")
-    mc3.info("**🎨 EXPLORA JUNIOR**\\n\\n2 a 3 años · Con acompañamiento")
-    mc4.info("**🎒 EXPLORA PRE KINDER**\\n\\n2 a 3 años · Independiente")
+    mc1.info("**👶 EXPLORA BABY**\n\n4 a 11 meses · Con acompañamiento")
+    mc2.info("**🧸 EXPLORA KIDS**\n\n1 a 2 años · Con acompañamiento")
+    mc3.info("**🎨 EXPLORA JUNIOR**\n\n2 a 3 años · Con acompañamiento")
+    mc4.info("**🎒 EXPLORA PRE KINDER**\n\n2 a 3 años · Independiente")
 
     st.dataframe(PROGRAMAS_EXPLORA_DEFAULT, use_container_width=True, hide_index=True)
 
@@ -2092,7 +2296,7 @@ def render_tab6():
     with sub_tab_contratos:
         if not df_laboral.empty:
             cols_lab_vis = [
-                "DNI", "APELLIDOS", "NOMBRES", "MODALIDAD CONTRACTUAL",
+                "DNI", "APELLIDOS", "NOMBRES", "MODALIDAD CONTRACTUAL", "CARGO",
                 "REMUNERACIÓN PERCIBIDA", "FECHA INGRESO", "DIAS LABORALES",
                 "HORARIO", "FECHA DE SALIDA", "DURACIÓN DEL CONTRATO ", "ESTADO_CONTRATO",
             ]
@@ -2116,43 +2320,145 @@ def render_tab6():
                 row_trab = opciones_trab[sel_trab_lbl]
 
                 with st.form("form_nuevo_contrato", clear_on_submit=True):
-                    lc1, lc2 = st.columns(2)
+                    lc1, lc2, lc3 = st.columns([1.2, 1.2, 1])
                     l_modalidad = lc1.selectbox(
                         "Modalidad Contractual",
                         ["PLANILLA (MYPE / RÉGIMEN GENERAL)", "RECIBO POR HONORARIOS (LOCACIÓN)", "MEDIO TIEMPO / POR HORAS", "PRÁCTICAS PREPROFESIONALES"],
                     )
-                    l_remuneracion = lc2.number_input("Remuneración Mensual Percibida (S/)", min_value=0.0, value=1200.0, step=50.0)
+                    l_cargo = lc2.text_input("Cargo / Puesto (ej. DOCENTE DE ESTIMULACIÓN, AUXILIAR, COORDINADORA)").strip().upper()
+                    l_remuneracion = lc3.number_input("Remuneración Mensual Percibida (S/)", min_value=0.0, value=1200.0, step=50.0)
 
-                    lc3, lc4 = st.columns(2)
-                    l_dias = lc3.text_input("Días Laborales (ej. LU - SA, LU - MI - VI)").strip().upper()
-                    l_horario = lc4.text_input("Horario Laboral (ej. 8:30 AM A 6:30 PM)").strip().upper()
+                    l_dias_sel = st.multiselect(
+                        "Días Laborales",
+                        DIAS_SEMANA_OPCIONES,
+                        default=["LU", "MA", "MI", "JU", "VI", "SA"],
+                        key="lab_new_dias_ms",
+                    )
+                    lh1, lh2 = st.columns(2)
+                    l_hora_ing = lh1.time_input("Hora de Ingreso", value=datetime.time(8, 30), step=900, key="lab_new_h_ini")
+                    l_hora_sal = lh2.time_input("Hora de Salida", value=datetime.time(17, 30), step=900, key="lab_new_h_fin")
 
                     lc5, lc6 = st.columns(2)
                     l_fecha_ing = lc5.date_input("Fecha de Inicio de Contrato", value=datetime.date.today())
                     l_fecha_sal = lc6.date_input("Fecha de Salida / Término (dejar vacío si es indefinido)", value=None)
 
                     if st.form_submit_button("✅ Guardar Contrato Laboral"):
-                        f_ing_str = l_fecha_ing.strftime("%Y-%m-%d")
-                        f_sal_str = l_fecha_sal.strftime("%Y-%m-%d") if l_fecha_sal else ""
-                        duracion_str = calcular_duracion_contrato(f_ing_str, f_sal_str)
+                        if not l_cargo:
+                            st.error("Ingresa el Cargo o Puesto del trabajador.")
+                        elif not l_dias_sel:
+                            st.error("Selecciona al menos un día laboral.")
+                        elif l_hora_sal <= l_hora_ing:
+                            st.error("La hora de salida debe ser posterior a la hora de ingreso.")
+                        else:
+                            f_ing_str = l_fecha_ing.strftime("%Y-%m-%d")
+                            f_sal_str = l_fecha_sal.strftime("%Y-%m-%d") if l_fecha_sal else ""
+                            duracion_str = calcular_duracion_contrato(f_ing_str, f_sal_str)
+                            l_dias_fmt = formatear_dias_seleccionados(l_dias_sel)
+                            l_horario_fmt = formatear_rango_horario(l_hora_ing, l_hora_sal)
 
-                        nuevo_contrato = pd.DataFrame([{
-                            "DNI": row_trab["DNI"],
-                            "APELLIDOS": row_trab["APELLIDOS"],
-                            "NOMBRES": row_trab["NOMBRES"],
-                            "MODALIDAD CONTRACTUAL": l_modalidad,
-                            "REMUNERACIÓN PERCIBIDA": float(l_remuneracion),
-                            "FECHA INGRESO": f_ing_str,
-                            "DIAS LABORALES": l_dias,
-                            "HORARIO": l_horario,
-                            "FECHA DE SALIDA": f_sal_str,
-                            "DURACIÓN DEL CONTRATO ": duracion_str,
-                        }])
-                        df_lab_upd = pd.concat([df_laboral[LABORAL_COLS_SHEET], nuevo_contrato], ignore_index=True)
-                        conn.update(worksheet="INFORMACIÓN LABORAL", data=df_lab_upd)
-                        st.cache_data.clear()
-                        st.success(f"Contrato registrado para {row_trab['APELLIDOS']}, {row_trab['NOMBRES']}.")
-                        st.rerun()
+                            nuevo_contrato = pd.DataFrame([{
+                                "DNI": row_trab["DNI"],
+                                "APELLIDOS": row_trab["APELLIDOS"],
+                                "NOMBRES": row_trab["NOMBRES"],
+                                "MODALIDAD CONTRACTUAL": l_modalidad,
+                                "CARGO": l_cargo,
+                                "REMUNERACIÓN PERCIBIDA": float(l_remuneracion),
+                                "FECHA INGRESO": f_ing_str,
+                                "DIAS LABORALES": l_dias_fmt,
+                                "HORARIO": l_horario_fmt,
+                                "FECHA DE SALIDA": f_sal_str,
+                                "DURACIÓN DEL CONTRATO ": duracion_str,
+                            }])
+                            df_lab_upd = pd.concat([df_laboral[LABORAL_COLS_SHEET], nuevo_contrato], ignore_index=True)
+                            conn.update(worksheet="INFORMACIÓN LABORAL", data=df_lab_upd)
+                            st.cache_data.clear()
+                            st.success(f"Contrato registrado para {row_trab['APELLIDOS']}, {row_trab['NOMBRES']} ({l_cargo}).")
+                            st.rerun()
+
+        if not df_laboral.empty:
+            with st.expander("✏️ Editar Contrato Laboral Existente", expanded=False):
+                opciones_lab_ed = {
+                    f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} | {r['CARGO'] or 'SIN CARGO'} ({r['MODALIDAD CONTRACTUAL']}) — Ingreso: {r['FECHA INGRESO']}": idx
+                    for idx, r in df_laboral.iterrows()
+                }
+                sel_lab_ed_lbl = st.selectbox(
+                    "Selecciona el Contrato a modificar",
+                    list(opciones_lab_ed.keys()),
+                    key="lab_edit_sel_row",
+                )
+                idx_lab_ed = opciones_lab_ed[sel_lab_ed_lbl]
+                row_lab_ed = df_laboral.loc[idx_lab_ed]
+
+                mods_contrato_lista = [
+                    "PLANILLA (MYPE / RÉGIMEN GENERAL)",
+                    "RECIBO POR HONORARIOS (LOCACIÓN)",
+                    "MEDIO TIEMPO / POR HORAS",
+                    "PRÁCTICAS PREPROFESIONALES",
+                ]
+                mod_lab_act = str(row_lab_ed.get("MODALIDAD CONTRACTUAL", "")).strip().upper()
+                if mod_lab_act and mod_lab_act not in mods_contrato_lista:
+                    mods_contrato_lista = [mod_lab_act] + mods_contrato_lista
+                idx_mod_lab = mods_contrato_lista.index(mod_lab_act) if mod_lab_act in mods_contrato_lista else 0
+
+                dias_lab_ed_def = parsear_dias_guardados(row_lab_ed.get("DIAS LABORALES", ""))
+                h_ing_ed_def, h_sal_ed_def = parsear_rango_horario(
+                    row_lab_ed.get("HORARIO", ""),
+                    default_ini=datetime.time(8, 30),
+                    default_fin=datetime.time(17, 30),
+                )
+                f_ing_lab_def = parsear_fecha_segura(row_lab_ed.get("FECHA INGRESO")) or datetime.date.today()
+                f_sal_lab_def = parsear_fecha_segura(row_lab_ed.get("FECHA DE SALIDA"))
+
+                with st.form(f"form_editar_contrato_{idx_lab_ed}", clear_on_submit=False):
+                    el1, el2, el3 = st.columns([1.2, 1.2, 1])
+                    el_modalidad = el1.selectbox("Modalidad Contractual", mods_contrato_lista, index=idx_mod_lab)
+                    el_cargo = el2.text_input("Cargo / Puesto", value=str(row_lab_ed.get("CARGO", ""))).strip().upper()
+                    el_remuneracion = el3.number_input(
+                        "Remuneración Mensual Percibida (S/)",
+                        min_value=0.0,
+                        value=float(row_lab_ed["REMUNERACIÓN PERCIBIDA"]),
+                        step=50.0,
+                    )
+
+                    el_dias_sel = st.multiselect(
+                        "Días Laborales",
+                        DIAS_SEMANA_OPCIONES,
+                        default=dias_lab_ed_def,
+                    )
+                    elh1, elh2 = st.columns(2)
+                    el_hora_ing = elh1.time_input("Hora de Ingreso", value=h_ing_ed_def, step=900)
+                    el_hora_sal = elh2.time_input("Hora de Salida", value=h_sal_ed_def, step=900)
+
+                    el5, el6 = st.columns(2)
+                    el_fecha_ing = el5.date_input("Fecha de Inicio de Contrato", value=f_ing_lab_def)
+                    el_fecha_sal = el6.date_input("Fecha de Salida / Término (opcional)", value=f_sal_lab_def)
+
+                    if st.form_submit_button("💾 Guardar Cambios del Contrato"):
+                        if not el_cargo:
+                            st.error("Ingresa el Cargo o Puesto del trabajador.")
+                        elif not el_dias_sel:
+                            st.error("Selecciona al menos un día laboral.")
+                        elif el_hora_sal <= el_hora_ing:
+                            st.error("La hora de salida debe ser posterior a la hora de ingreso.")
+                        else:
+                            f_ing_str = el_fecha_ing.strftime("%Y-%m-%d")
+                            f_sal_str = el_fecha_sal.strftime("%Y-%m-%d") if el_fecha_sal else ""
+                            duracion_str = calcular_duracion_contrato(f_ing_str, f_sal_str)
+
+                            df_lab_upd = df_laboral[LABORAL_COLS_SHEET].copy()
+                            df_lab_upd.at[idx_lab_ed, "MODALIDAD CONTRACTUAL"] = el_modalidad
+                            df_lab_upd.at[idx_lab_ed, "CARGO"] = el_cargo
+                            df_lab_upd.at[idx_lab_ed, "REMUNERACIÓN PERCIBIDA"] = float(el_remuneracion)
+                            df_lab_upd.at[idx_lab_ed, "FECHA INGRESO"] = f_ing_str
+                            df_lab_upd.at[idx_lab_ed, "DIAS LABORALES"] = formatear_dias_seleccionados(el_dias_sel)
+                            df_lab_upd.at[idx_lab_ed, "HORARIO"] = formatear_rango_horario(el_hora_ing, el_hora_sal)
+                            df_lab_upd.at[idx_lab_ed, "FECHA DE SALIDA"] = f_sal_str
+                            df_lab_upd.at[idx_lab_ed, "DURACIÓN DEL CONTRATO "] = duracion_str
+
+                            conn.update(worksheet="INFORMACIÓN LABORAL", data=df_lab_upd)
+                            st.cache_data.clear()
+                            st.success(f"Contrato actualizado para {row_lab_ed['APELLIDOS']}, {row_lab_ed['NOMBRES']}.")
+                            st.rerun()
 
     with sub_tab_ficha:
         if not df_trabajadores.empty:
@@ -2204,6 +2510,78 @@ def render_tab6():
                         st.cache_data.clear()
                         st.success(f"Trabajador registrado: {t_ape}, {t_nom} ({edad_t} años).")
                         st.rerun()
+
+        if not df_trabajadores.empty:
+            with st.expander("✏️ Editar Información de Trabajador", expanded=False):
+                opciones_trab_ed = {
+                    f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} ({r['FORMACIÓN ACADÉMICA'] or 'SIN FORMACIÓN'})": idx
+                    for idx, r in df_trabajadores.sort_values(["APELLIDOS", "NOMBRES"]).iterrows()
+                }
+                sel_trab_ed_lbl = st.selectbox(
+                    "Selecciona el Trabajador a editar",
+                    list(opciones_trab_ed.keys()),
+                    key="trab_edit_sel_row",
+                )
+                idx_trab_ed = opciones_trab_ed[sel_trab_ed_lbl]
+                row_trab_ed = df_trabajadores.loc[idx_trab_ed]
+                fnac_trab_def = parsear_fecha_segura(row_trab_ed.get("FECHA DE NACIMIENTO")) or datetime.date(1995, 1, 1)
+
+                with st.form(f"form_editar_trabajador_{idx_trab_ed}", clear_on_submit=False):
+                    et1, et2 = st.columns(2)
+                    et_dni = et1.text_input("DNI (8 dígitos)", value=str(row_trab_ed["DNI"])).strip()
+                    et_cel = et2.text_input("Celular", value=str(row_trab_ed.get("CELULAR", ""))).strip()
+
+                    et3, et4 = st.columns(2)
+                    et_ape = et3.text_input("Apellidos", value=str(row_trab_ed["APELLIDOS"])).strip().upper()
+                    et_nom = et4.text_input("Nombres", value=str(row_trab_ed["NOMBRES"])).strip().upper()
+
+                    et5, et6 = st.columns(2)
+                    et_formacion = et5.text_input(
+                        "Formación Académica",
+                        value=str(row_trab_ed.get("FORMACIÓN ACADÉMICA", "")),
+                    ).strip().upper()
+                    et_fnac = et6.date_input(
+                        "Fecha de Nacimiento",
+                        value=fnac_trab_def,
+                        min_value=datetime.date(1950, 1, 1),
+                        max_value=datetime.date.today(),
+                    )
+
+                    if st.form_submit_button("💾 Guardar Cambios del Trabajador"):
+                        if not et_dni or not et_ape or not et_nom:
+                            st.error("Completa DNI, Apellidos y Nombres.")
+                        else:
+                            dni_nuevo_fmt = et_dni.zfill(8)
+                            dni_anterior = str(row_trab_ed["DNI"]).strip().zfill(8)
+                            duplicado_otro = (
+                                dni_nuevo_fmt != dni_anterior
+                                and (df_trabajadores["DNI"] == dni_nuevo_fmt).any()
+                            )
+                            if duplicado_otro:
+                                st.error("Ya existe otro trabajador registrado con ese número de DNI.")
+                            else:
+                                edad_nueva = calcular_edad_adulto(et_fnac)
+                                df_trab_upd = df_trabajadores[TRABAJADORES_COLS_SHEET].copy()
+                                df_trab_upd.at[idx_trab_ed, "DNI"] = dni_nuevo_fmt
+                                df_trab_upd.at[idx_trab_ed, "APELLIDOS"] = et_ape
+                                df_trab_upd.at[idx_trab_ed, "NOMBRES"] = et_nom
+                                df_trab_upd.at[idx_trab_ed, "CELULAR"] = et_cel
+                                df_trab_upd.at[idx_trab_ed, "FORMACIÓN ACADÉMICA"] = et_formacion
+                                df_trab_upd.at[idx_trab_ed, "FECHA DE NACIMIENTO"] = et_fnac.strftime("%Y-%m-%d")
+                                df_trab_upd.at[idx_trab_ed, "EDAD"] = edad_nueva
+                                conn.update(worksheet="TRABAJADORES", data=df_trab_upd)
+
+                                if not df_laboral.empty and (df_laboral["DNI"] == dni_anterior).any():
+                                    df_lab_sync = df_laboral[LABORAL_COLS_SHEET].copy()
+                                    mask_lab = df_lab_sync["DNI"] == dni_anterior
+                                    df_lab_sync.loc[mask_lab, "DNI"] = dni_nuevo_fmt
+                                    df_lab_sync.loc[mask_lab, "APELLIDOS"] = et_ape
+                                    df_lab_sync.loc[mask_lab, "NOMBRES"] = et_nom
+                                    conn.update(worksheet="INFORMACIÓN LABORAL", data=df_lab_sync)
+
+                                st.cache_data.clear()
+                                st.success(f"Datos actualizados: {et_ape}, {et_nom} ({edad_nueva} años).")
+                                st.rerun()
 
 
 with tab6:
