@@ -7,34 +7,490 @@ import streamlit as st
 from streamlit_gsheets import GSheetsConnection
 
 st.set_page_config(
-    page_title="SICAF - Centro de Estimulación Temprana Explora",
+    page_title="SIGAE · C.E.T. Explora",
     page_icon="🧸",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+
+
+# ==============================================================================
+# SISTEMA DE DISEÑO EDITORIAL — C.E.T. EXPLORA (TOKENS Y ESTILOS UI)
+# ==============================================================================
+def inyectar_sistema_diseno():
+    st.markdown(
+        """
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+        :root {
+            --bg-canvas: #F8F7F4;
+            --bg-surface: #FFFFFF;
+            --bg-sidebar: #F2EFE9;
+            --bg-subtle: #F4F1EA;
+            --border-hairline: #E6E2DA;
+            --border-strong: #D3CEC3;
+            --brand-primary: #1E4D5C;
+            --brand-primary-hover: #163A46;
+            --brand-accent: #C86D44;
+            --brand-sage: #2E6F56;
+            --brand-slate-blue: #2B5B84;
+            --brand-amber: #A16207;
+            --brand-danger: #B43C3C;
+            --ink-primary: #1C2529;
+            --ink-secondary: #5A676E;
+            --ink-muted: #849198;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-card: 0 1px 3px rgba(24, 39, 44, 0.04), 0 1px 2px rgba(24, 39, 44, 0.02);
+        }
+
+        html, body, [class*="css"] {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--ink-primary);
+        }
+
+        .stApp {
+            background-color: var(--bg-canvas);
+        }
+
+        header[data-testid="stHeader"] {
+            background-color: rgba(248, 247, 244, 0.85);
+            backdrop-filter: blur(8px);
+        }
+
+        footer {
+            visibility: hidden;
+        }
+
+        .block-container {
+            padding-top: 2rem;
+            padding-bottom: 3rem;
+            max-width: 1440px;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+            color: var(--ink-primary) !important;
+            letter-spacing: -0.02em;
+        }
+
+        /* Sidebar institucional */
+        section[data-testid="stSidebar"] {
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-hairline);
+        }
+
+        section[data-testid="stSidebar"] .block-container {
+            padding-top: 1.75rem;
+        }
+
+        /* Barra de navegación por pestañas */
+        div[data-baseweb="tab-list"] {
+            gap: 0.35rem;
+            background-color: var(--bg-surface);
+            padding: 0.35rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-hairline);
+            box-shadow: var(--shadow-card);
+            margin-bottom: 1.25rem;
+            overflow-x: auto;
+        }
+
+        button[data-baseweb="tab"] {
+            font-family: 'Inter', sans-serif !important;
+            font-size: 0.86rem !important;
+            font-weight: 500 !important;
+            color: var(--ink-secondary) !important;
+            background-color: transparent !important;
+            border-radius: var(--radius-sm) !important;
+            padding: 0.52rem 0.95rem !important;
+            border: none !important;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+        }
+
+        button[data-baseweb="tab"]:hover {
+            color: var(--ink-primary) !important;
+            background-color: var(--bg-subtle) !important;
+        }
+
+        button[data-baseweb="tab"][aria-selected="true"] {
+            background-color: var(--brand-primary) !important;
+            color: #FFFFFF !important;
+            font-weight: 600 !important;
+            box-shadow: 0 1px 2px rgba(30, 77, 92, 0.22);
+        }
+
+        div[data-baseweb="tab-highlight"],
+        div[data-baseweb="tab-border"] {
+            display: none !important;
+        }
+
+        /* Botones táctiles y jerarquía visual */
+        .stButton > button,
+        .stFormSubmitButton > button {
+            font-family: 'Inter', sans-serif !important;
+            font-weight: 600 !important;
+            font-size: 0.86rem !important;
+            border-radius: var(--radius-sm) !important;
+            padding: 0.55rem 1.1rem !important;
+            transition: all 0.15s ease !important;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04) !important;
+        }
+
+        .stFormSubmitButton > button,
+        .stButton > button[kind="primary"] {
+            background-color: var(--brand-primary) !important;
+            color: #FFFFFF !important;
+            border: 1px solid var(--brand-primary) !important;
+        }
+
+        .stFormSubmitButton > button:hover,
+        .stButton > button[kind="primary"]:hover {
+            background-color: var(--brand-primary-hover) !important;
+            border-color: var(--brand-primary-hover) !important;
+            transform: translateY(-1px);
+        }
+
+        .stButton > button[kind="secondary"] {
+            background-color: var(--bg-surface) !important;
+            color: var(--ink-primary) !important;
+            border: 1px solid var(--border-strong) !important;
+        }
+
+        .stButton > button[kind="secondary"]:hover {
+            background-color: var(--bg-subtle) !important;
+            border-color: var(--brand-primary) !important;
+            color: var(--brand-primary) !important;
+        }
+
+        /* Inputs, Selectbox, DateInput y TimeInput */
+        div[data-baseweb="input"] > div,
+        div[data-baseweb="select"] > div,
+        div[data-baseweb="base-input"] {
+            background-color: var(--bg-surface) !important;
+            border-color: var(--border-strong) !important;
+            border-radius: var(--radius-sm) !important;
+        }
+
+        div[data-baseweb="input"] > div:focus-within,
+        div[data-baseweb="select"] > div:focus-within {
+            border-color: var(--brand-primary) !important;
+            box-shadow: 0 0 0 2px rgba(30, 77, 92, 0.12) !important;
+        }
+
+        /* Tags en Multiselect (días de semana) */
+        span[data-baseweb="tag"] {
+            background-color: #E7F0F3 !important;
+            color: var(--brand-primary) !important;
+            border-radius: 6px !important;
+            font-weight: 600 !important;
+        }
+
+        /* Formularios y Expanders como tarjetas limpias */
+        div[data-testid="stForm"] {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+            padding: 1.25rem 1.35rem;
+            box-shadow: var(--shadow-card);
+        }
+
+        div[data-testid="stExpander"] {
+            background-color: var(--bg-surface) !important;
+            border: 1px solid var(--border-hairline) !important;
+            border-radius: var(--radius-md) !important;
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        div[data-testid="stExpander"] summary {
+            font-weight: 600 !important;
+            color: var(--ink-primary) !important;
+            padding: 0.75rem 1rem !important;
+        }
+
+        div[data-testid="stExpander"] summary:hover {
+            background-color: var(--bg-subtle) !important;
+        }
+
+        /* Tablas y DataFrames */
+        div[data-testid="stDataFrame"] {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+            padding: 0.25rem;
+            box-shadow: var(--shadow-card);
+        }
+
+        /* Métricas nativas de respaldo */
+        div[data-testid="stMetric"] {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+            padding: 0.9rem 1.1rem;
+            box-shadow: var(--shadow-card);
+        }
+
+        div[data-testid="stMetricValue"] {
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink-primary) !important;
+        }
+
+        hr {
+            border-color: var(--border-hairline) !important;
+            margin: 1.35rem 0 !important;
+        }
+
+        /* Componentes HTML personalizados */
+        .explora-topbar {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            padding-bottom: 0.25rem;
+        }
+
+        .explora-kicker {
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: var(--brand-accent);
+        }
+
+        .explora-title {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.72rem;
+            font-weight: 800;
+            color: var(--ink-primary);
+            line-height: 1.18;
+            margin: 0;
+        }
+
+        .explora-subtitle {
+            font-size: 0.88rem;
+            color: var(--ink-secondary);
+            margin: 0;
+        }
+
+        .kpi-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-top: 3px solid var(--accent-color, #1E4D5C);
+            border-radius: var(--radius-md);
+            padding: 1rem 1.15rem;
+            box-shadow: var(--shadow-card);
+            height: 100%;
+        }
+
+        .kpi-label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-secondary);
+            margin-bottom: 0.4rem;
+        }
+
+        .kpi-value {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.65rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink-primary);
+            line-height: 1.15;
+            margin-bottom: 0.3rem;
+        }
+
+        .kpi-sub {
+            font-size: 0.79rem;
+            color: var(--ink-muted);
+            font-weight: 500;
+        }
+
+        .section-header {
+            margin: 0.35rem 0 0.85rem 0;
+        }
+
+        .section-header-title {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: var(--ink-primary);
+            margin: 0;
+        }
+
+        .section-header-desc {
+            font-size: 0.83rem;
+            color: var(--ink-secondary);
+            margin: 0.15rem 0 0 0;
+        }
+
+        .surface-panel {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-md);
+            padding: 1.15rem 1.25rem;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 0.85rem;
+        }
+
+        .stage-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-left: 4px solid var(--stage-color, #1E4D5C);
+            border-radius: var(--radius-md);
+            padding: 0.95rem 1.1rem;
+            box-shadow: var(--shadow-card);
+            height: 100%;
+        }
+
+        .stage-badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 0.16rem 0.5rem;
+            border-radius: 999px;
+            background-color: var(--bg-subtle);
+            color: var(--ink-secondary);
+            margin-bottom: 0.45rem;
+        }
+
+        .stage-title {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--ink-primary);
+            margin-bottom: 0.2rem;
+        }
+
+        .stage-meta {
+            font-size: 0.8rem;
+            color: var(--ink-secondary);
+        }
+
+        .progress-row {
+            margin-bottom: 0.85rem;
+        }
+
+        .progress-row-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-size: 0.84rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background-color: #ECE8DF;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+
+        .alert-item {
+            padding: 0.65rem 0.85rem;
+            border-radius: var(--radius-sm);
+            border-left: 3px solid var(--alert-color, #1E4D5C);
+            background-color: var(--alert-bg, #F4F1EA);
+            margin-bottom: 0.55rem;
+            font-size: 0.83rem;
+            line-height: 1.4;
+        }
+
+        .login-brand-box {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+            border-top: 4px solid var(--brand-primary);
+            border-radius: var(--radius-lg);
+            padding: 1.6rem 1.75rem 1.2rem 1.75rem;
+            box-shadow: 0 8px 24px rgba(24, 39, 44, 0.06);
+            margin-bottom: 0.75rem;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_kpi_card(titulo, valor, subtexto="", acento="#1E4D5C"):
+    st.markdown(
+        f"""
+        <div class="kpi-card" style="--accent-color: {acento};">
+            <div class="kpi-label">{titulo}</div>
+            <div class="kpi-value">{valor}</div>
+            <div class="kpi-sub">{subtexto}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_section_header(titulo, descripcion=""):
+    desc_html = f'<p class="section-header-desc">{descripcion}</p>' if descripcion else ""
+    st.markdown(
+        f"""
+        <div class="section-header">
+            <h3 class="section-header-title">{titulo}</h3>
+            {desc_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+inyectar_sistema_diseno()
 
 
 def verificar_acceso():
     if st.session_state.get("autenticado", False):
         return True
 
-    st.markdown("## 🧸 Acceso al Sistema SICAF — Explora")
-    st.caption("Centro de Estimulación Temprana Explora — Ingrese sus credenciales")
-
-    with st.form("login_explora"):
-        usuario = st.text_input("Usuario")
-        contrasena = st.text_input("Contraseña", type="password")
-        ingresar = st.form_submit_button("Ingresar")
-
-    if ingresar:
-        usuario_ok = hmac.compare_digest(
-            usuario.strip(), st.secrets["auth"]["usuario"]
+    st.write("")
+    st.write("")
+    _, col_center, _ = st.columns([1.2, 1.4, 1.2])
+    with col_center:
+        st.markdown(
+            """
+            <div class="login-brand-box">
+                <div class="explora-kicker">Centro de Estimulación Temprana</div>
+                <h2 style="margin: 0.25rem 0 0.35rem 0; font-size: 1.55rem;">SIGAE · Explora</h2>
+                <p style="margin: 0; font-size: 0.86rem; color: #5A676E;">
+                    Sistema Integral de Gestión Académica, Financiera y de Personal
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-        clave_ok = hmac.compare_digest(contrasena, st.secrets["auth"]["contrasena"])
-        if usuario_ok and clave_ok:
-            st.session_state["autenticado"] = True
-            st.rerun()
-        else:
-            st.error("Usuario o contraseña incorrectos.")
+
+        with st.form("login_explora"):
+            usuario = st.text_input("Usuario institucional", placeholder="Ingresa tu usuario")
+            contrasena = st.text_input("Contraseña", type="password", placeholder="••••••••")
+            ingresar = st.form_submit_button("Iniciar sesión", use_container_width=True)
+
+        if ingresar:
+            usuario_ok = hmac.compare_digest(
+                usuario.strip(), st.secrets["auth"]["usuario"]
+            )
+            clave_ok = hmac.compare_digest(contrasena, st.secrets["auth"]["contrasena"])
+            if usuario_ok and clave_ok:
+                st.session_state["autenticado"] = True
+                st.rerun()
+            else:
+                st.error("Usuario o contraseña incorrectos.")
 
     st.stop()
 
@@ -42,8 +498,28 @@ def verificar_acceso():
 verificar_acceso()
 
 with st.sidebar:
-    st.markdown("### 🧸 C.E.T. Explora")
-    st.caption("Sistema Integral de Gestión Académica, Financiera y de Personal")
+    st.markdown(
+        """
+        <div style="padding: 0.25rem 0 0.75rem 0;">
+            <div class="explora-kicker">Plataforma Institucional</div>
+            <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.25rem; font-weight: 800; color: #1C2529; margin-top: 0.15rem;">
+                C.E.T. Explora
+            </div>
+            <div style="font-size: 0.8rem; color: #5A676E; margin-top: 0.2rem; line-height: 1.4;">
+                Control Académico, Caja, Catálogo y Planilla
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.divider()
+    hoy_sidebar = datetime.date.today()
+    st.caption(f"Fecha operativa: **{hoy_sidebar.strftime('%d/%m/%Y')}**")
+    st.caption("Base de datos: **Google Sheets en vivo**")
+    st.write("")
+    if st.button("Sincronizar datos", use_container_width=True, help="Recarga los últimos cambios desde Google Sheets"):
+        st.cache_data.clear()
+        st.rerun()
     if st.button("Cerrar sesión", use_container_width=True):
         st.session_state["autenticado"] = False
         st.rerun()
@@ -106,28 +582,28 @@ LABORAL_COLS_SHEET = [
 ]
 
 _ESTILOS_ACADEMICO = {
-    "CULMINADO": "background-color: #70AD47; color: #FFFFFF; font-weight: bold;",
-    "EN CURSO": "background-color: #FFFF00; color: #000000; font-weight: bold;",
-    "POR INICIAR": "background-color: #00B0F0; color: #FFFFFF; font-weight: bold;",
-    "EN RESERVA": "background-color: #FFC000; color: #000000; font-weight: bold;",
-    "RETIRADO": "background-color: #FF0000; color: #FFFFFF; font-weight: bold;",
+    "CULMINADO": "background-color: #DCFCE7; color: #166534; font-weight: 600;",
+    "EN CURSO": "background-color: #FEF3C7; color: #92400E; font-weight: 600;",
+    "POR INICIAR": "background-color: #E0F2FE; color: #075985; font-weight: 600;",
+    "EN RESERVA": "background-color: #FFEDD5; color: #9A3412; font-weight: 600;",
+    "RETIRADO": "background-color: #FEE2E2; color: #991B1B; font-weight: 600;",
 }
 
 _ESTILOS_FINANCIERO = {
-    "AL DÍA": "background-color: #92D050; color: #FFFFFF; font-weight: bold;",
-    "AL DIA": "background-color: #92D050; color: #FFFFFF; font-weight: bold;",
-    "MATRICULADO": "background-color: #00B050; color: #FFFFFF; font-weight: bold;",
-    "ADELANTADO": "background-color: #2F75B5; color: #FFFFFF; font-weight: bold;",
-    "ATRASADO": "background-color: #FF0000; color: #FFFFFF; font-weight: bold;",
-    "RETIRADO": "background-color: #7F7F7F; color: #FFFFFF; font-weight: bold;",
+    "AL DÍA": "background-color: #DCFCE7; color: #166534; font-weight: 600;",
+    "AL DIA": "background-color: #DCFCE7; color: #166534; font-weight: 600;",
+    "MATRICULADO": "background-color: #D1FAE5; color: #065F46; font-weight: 600;",
+    "ADELANTADO": "background-color: #DBEAFE; color: #1E40AF; font-weight: 600;",
+    "ATRASADO": "background-color: #FEE2E2; color: #991B1B; font-weight: 600;",
+    "RETIRADO": "background-color: #F1F5F9; color: #475569; font-weight: 600;",
 }
 
 _ESTILOS_CATALOGO = {
-    "ACTIVO": "background-color: #70AD47; color: #FFFFFF; font-weight: bold;",
-    "PROGRAMADO": "background-color: #00B0F0; color: #FFFFFF; font-weight: bold;",
-    "TERMINADO": "background-color: #7F7F7F; color: #FFFFFF; font-weight: bold;",
-    "VIGENTE": "background-color: #70AD47; color: #FFFFFF; font-weight: bold;",
-    "FINALIZADO": "background-color: #7F7F7F; color: #FFFFFF; font-weight: bold;",
+    "ACTIVO": "background-color: #DCFCE7; color: #166534; font-weight: 600;",
+    "PROGRAMADO": "background-color: #E0F2FE; color: #075985; font-weight: 600;",
+    "TERMINADO": "background-color: #F1F5F9; color: #475569; font-weight: 600;",
+    "VIGENTE": "background-color: #DCFCE7; color: #166534; font-weight: 600;",
+    "FINALIZADO": "background-color: #F1F5F9; color: #475569; font-weight: 600;",
 }
 
 
@@ -990,17 +1466,29 @@ def obtener_datos_sistema():
 # ==============================================================================
 # CABECERA PRINCIPAL Y NAVEGACIÓN
 # ==============================================================================
-head_left, head_right = st.columns([5, 1.3])
-head_left.title("🧸 SIGAE — Centro de Estimulación Temprana Explora")
+head_left, head_right = st.columns([5.2, 1.2])
+with head_left:
+    st.markdown(
+        """
+        <div class="explora-topbar">
+            <span class="explora-kicker">Centro de Estimulación Temprana Explora · Chimbote</span>
+            <h1 class="explora-title">SIGAE — Gestión Académica y Administrativa</h1>
+            <p class="explora-subtitle">Control consolidado de matrículas, cobranzas, secciones pedagógicas y planilla</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 with head_right:
     st.write("")
     if st.button(
-        "🔄 Sincronizar Datos",
+        "Actualizar datos",
         use_container_width=True,
-        help="Recarga los últimos cambios desde Google Sheets",
+        help="Sincroniza la información más reciente desde Google Sheets",
     ):
         st.cache_data.clear()
         st.rerun()
+
+st.write("")
 
 (
     df_alumnos,
@@ -1026,14 +1514,281 @@ lista_programas_catalogo = sorted(
 )
 lista_programas_catalogo = [p for p in lista_programas_catalogo if p]
 
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-    "📋 Vista General y Matrícula",
-    "💰 Estado Financiero y Balance",
-    "🧾 Registrar Pagos",
-    "👶 Historial Educativo y Progresión",
-    "🏫 Programas y Secciones",
-    "👩‍🏫 Personal y Planilla (RR.HH.)",
+tab0, tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+    "Dashboard",
+    "Matrícula y Alumnos",
+    "Finanzas y Balance",
+    "Caja y Pagos",
+    "Historial y Progresión",
+    "Programas y Secciones",
+    "Personal y Planilla",
 ])
+
+
+# ==============================================================================
+# PESTAÑA 0: DASHBOARD EJECUTIVO (PANORAMA GENERAL DEL CENTRO)
+# ==============================================================================
+@_fragment
+def render_tab0():
+    hoy = datetime.date.today()
+
+    if df_maestro.empty:
+        ninos_en_curso = 0
+        ninos_por_iniciar = 0
+        ninos_unicos_activos = 0
+        recaudado_total = 0.0
+        contratado_activo = 0.0
+        deuda_vencida = 0.0
+        cant_atrasados = 0
+    else:
+        activos_df = df_maestro[df_maestro["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"])]
+        ninos_en_curso = int((df_maestro["ESTADO_ACADEMICO"] == "EN CURSO").sum())
+        ninos_por_iniciar = int((df_maestro["ESTADO_ACADEMICO"] == "POR INICIAR").sum())
+        ninos_unicos_activos = int(activos_df["DNI_MENOR"].nunique())
+        recaudado_total = float(df_maestro["TOTAL_PAGADO"].sum())
+        contratado_activo = float(activos_df["MONTO_TOTAL_CONTRATO"].sum())
+        en_curso_df = df_maestro[df_maestro["ESTADO_ACADEMICO"] == "EN CURSO"]
+        deuda_vencida = float(en_curso_df["SALDO_VENCIDO"].sum())
+        cant_atrasados = int((en_curso_df["ESTADO_FINANCIERO"] == "ATRASADO").sum())
+
+    sec_activas = int((df_catalogo["ESTADO"] == "ACTIVO").sum()) if not df_catalogo.empty else 0
+    sec_prog = int((df_catalogo["ESTADO"] == "PROGRAMADO").sum()) if not df_catalogo.empty else 0
+    total_sec_disp = sec_activas + sec_prog
+
+    contratos_vig = (
+        df_laboral[df_laboral["ESTADO_CONTRATO"] == "VIGENTE"]
+        if not df_laboral.empty
+        else pd.DataFrame()
+    )
+    planilla_mensual = float(contratos_vig["REMUNERACIÓN PERCIBIDA"].sum()) if not contratos_vig.empty else 0.0
+    tasa_recaudacion = min(100, round((recaudado_total / contratado_activo) * 100)) if contratado_activo > 0 else 0
+
+    k1, k2, k3, k4, k5 = st.columns(5)
+    with k1:
+        render_kpi_card(
+            "Niños Activos",
+            f"{ninos_en_curso + ninos_por_iniciar}",
+            f"{ninos_unicos_activos} menores únicos · {ninos_por_iniciar} por iniciar",
+            "#1E4D5C",
+        )
+    with k2:
+        render_kpi_card(
+            "Cursos y Secciones",
+            f"{total_sec_disp}",
+            f"{sec_activas} en curso · {sec_prog} programadas",
+            "#2E6F56",
+        )
+    with k3:
+        render_kpi_card(
+            "Recaudación Total",
+            f"S/ {recaudado_total:,.2f}",
+            f"{tasa_recaudacion}% del monto contratado activo",
+            "#2B5B84",
+        )
+    with k4:
+        render_kpi_card(
+            "Saldo Vencido",
+            f"S/ {deuda_vencida:,.2f}",
+            f"{cant_atrasados} matrícula(s) con retraso",
+            "#B43C3C" if deuda_vencida > 0 else "#2E6F56",
+        )
+    with k5:
+        render_kpi_card(
+            "Planilla Mensual",
+            f"S/ {planilla_mensual:,.2f}",
+            f"{len(contratos_vig)} contrato(s) vigente(s)",
+            "#C86D44",
+        )
+
+    st.write("")
+
+    col_etapas, col_finanzas = st.columns([1.25, 1])
+
+    with col_etapas:
+        render_section_header(
+            "Población por Etapa Pedagógica",
+            "Distribución de matrículas vigentes y secciones abiertas según etapa de desarrollo",
+        )
+        colores_etapas = ["#1E4D5C", "#2E6F56", "#C86D44", "#2B5B84", "#6B5B95"]
+        activos_m = (
+            df_maestro[df_maestro["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"])]
+            if not df_maestro.empty
+            else pd.DataFrame()
+        )
+        total_act_ref = max(1, len(activos_m))
+
+        etapas_mostrar = list(PROGRAMAS_EXPLORA_DEFAULT["PROGRAMA"].tolist())
+        if not activos_m.empty:
+            extras_prog = [p for p in activos_m["PROGRAMA"].unique().tolist() if p and p not in etapas_mostrar]
+            etapas_mostrar.extend(sorted(extras_prog))
+
+        html_barras = ['<div class="surface-panel">']
+        for idx_e, prog_nom in enumerate(etapas_mostrar):
+            cant_p = int((activos_m["PROGRAMA"] == prog_nom).sum()) if not activos_m.empty else 0
+            secs_p = (
+                int(((df_catalogo["PROGRAMA"] == prog_nom) & (df_catalogo["ESTADO"].isin(["ACTIVO", "PROGRAMADO"]))).sum())
+                if not df_catalogo.empty
+                else 0
+            )
+            pct_p = round((cant_p / total_act_ref) * 100) if not activos_m.empty else 0
+            color_bar = colores_etapas[idx_e % len(colores_etapas)]
+            info_base = PROGRAMAS_EXPLORA_DEFAULT[PROGRAMAS_EXPLORA_DEFAULT["PROGRAMA"] == prog_nom]
+            rango_lbl = f" · {info_base.iloc[0]['RANGO_EDAD']}" if not info_base.empty else ""
+
+            html_barras.append(
+                f"""
+                <div class="progress-row">
+                    <div class="progress-row-top">
+                        <span><strong>{prog_nom}</strong><span style="color:#849198; font-size:0.78rem;">{rango_lbl}</span></span>
+                        <span style="font-variant-numeric: tabular-nums; color:#5A676E;">
+                            <strong style="color:#1C2529;">{cant_p}</strong> niño(s) · {secs_p} sección(es) ({pct_p}%)
+                        </span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width: {pct_p}%; background-color: {color_bar};"></div>
+                    </div>
+                </div>
+                """
+            )
+        html_barras.append("</div>")
+        st.markdown("".join(html_barras), unsafe_allow_html=True)
+
+    with col_finanzas:
+        render_section_header(
+            "Estado de Cartera y Cobranzas",
+            "Clasificación financiera de las matrículas registradas",
+        )
+        estados_fin_orden = [
+            ("AL DÍA", "#2E6F56"),
+            ("MATRICULADO", "#1E4D5C"),
+            ("ADELANTADO", "#2B5B84"),
+            ("ATRASADO", "#B43C3C"),
+            ("RETIRADO", "#849198"),
+        ]
+        total_reg_fin = max(1, len(df_maestro)) if not df_maestro.empty else 1
+        html_fin = ['<div class="surface-panel">']
+        for est_lbl, est_col in estados_fin_orden:
+            cant_f = int((df_maestro["ESTADO_FINANCIERO"] == est_lbl).sum()) if not df_maestro.empty else 0
+            pct_f = round((cant_f / total_reg_fin) * 100) if not df_maestro.empty else 0
+            html_fin.append(
+                f"""
+                <div class="progress-row">
+                    <div class="progress-row-top">
+                        <span style="font-weight: 600; color: #1C2529;">{est_lbl}</span>
+                        <span style="font-variant-numeric: tabular-nums; color: #5A676E;">
+                            <strong style="color:#1C2529;">{cant_f}</strong> ({pct_f}%)
+                        </span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width: {pct_f}%; background-color: {est_col};"></div>
+                    </div>
+                </div>
+                """
+            )
+        html_fin.append("</div>")
+        st.markdown("".join(html_fin), unsafe_allow_html=True)
+
+    st.write("")
+
+    col_ocup, col_alertas = st.columns([1.45, 1])
+
+    with col_ocup:
+        render_section_header(
+            "Ocupación por Sección y Turno",
+            "Aforo actual de niños inscritos en las secciones activas y programadas",
+        )
+        if not df_catalogo.empty:
+            cat_vis_dash = df_catalogo[df_catalogo["ESTADO"].isin(["ACTIVO", "PROGRAMADO"])].copy()
+            if not cat_vis_dash.empty:
+                if not df_maestro.empty:
+                    alu_vig = df_maestro[df_maestro["ESTADO_ACADEMICO"].isin(["EN CURSO", "POR INICIAR"])]
+                    conteo_d = (
+                        alu_vig.groupby(["PROGRAMA", "SECCION"], as_index=False)
+                        .agg(INSCRITOS=("DNI_MENOR", "count"))
+                    )
+                    cat_vis_dash = cat_vis_dash.merge(conteo_d, on=["PROGRAMA", "SECCION"], how="left")
+                    cat_vis_dash["INSCRITOS"] = cat_vis_dash["INSCRITOS"].fillna(0).astype(int)
+                else:
+                    cat_vis_dash["INSCRITOS"] = 0
+
+                cols_dash_sec = ["PROGRAMA", "SECCION", "TURNO", "DIAS", "HORARIO", "DOCENTE", "INSCRITOS", "ESTADO"]
+                st.dataframe(
+                    aplicar_estilo_estados(cat_vis_dash[cols_dash_sec]),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+            else:
+                st.info("No hay secciones activas o programadas en este momento.")
+        else:
+            st.info("Aún no se han registrado secciones en el catálogo.")
+
+    with col_alertas:
+        render_section_header(
+            "Seguimiento Prioritario",
+            "Alertas operativas de cobranza, contratos y asignación docente",
+        )
+        alertas_html = []
+
+        if not df_maestro.empty:
+            morosos = df_maestro[
+                (df_maestro["ESTADO_ACADEMICO"] == "EN CURSO")
+                & (df_maestro["SALDO_VENCIDO"] > 0.01)
+            ].sort_values("SALDO_VENCIDO", ascending=False)
+            for _, m_row in morosos.head(4).iterrows():
+                alertas_html.append(
+                    f"""
+                    <div class="alert-item" style="--alert-color: #B43C3C; --alert-bg: #FEF2F2;">
+                        <strong>Saldo vencido · S/ {float(m_row['SALDO_VENCIDO']):,.2f}</strong><br>
+                        {m_row['APELLIDOS_MENOR']}, {m_row['NOMBRES_MENOR']} ({m_row['PROGRAMA']} - {m_row['SECCION']})
+                    </div>
+                    """
+                )
+
+        if not df_laboral.empty:
+            for _, l_row in df_laboral[df_laboral["ESTADO_CONTRATO"] == "VIGENTE"].iterrows():
+                f_sal = parsear_fecha_segura(l_row.get("FECHA DE SALIDA"))
+                if f_sal is not None and 0 <= (f_sal - hoy).days <= 30:
+                    dias_rest = (f_sal - hoy).days
+                    alertas_html.append(
+                        f"""
+                        <div class="alert-item" style="--alert-color: #A16207; --alert-bg: #FEFCE8;">
+                            <strong>Contrato por vencer en {dias_rest} día(s)</strong><br>
+                            {l_row['APELLIDOS']}, {l_row['NOMBRES']} · {l_row.get('CARGO', '')} (Vence: {f_sal.strftime('%d/%m/%Y')})
+                        </div>
+                        """
+                    )
+
+        if not df_catalogo.empty:
+            sin_doc = df_catalogo[
+                (df_catalogo["ESTADO"].isin(["ACTIVO", "PROGRAMADO"]))
+                & (df_catalogo["DOCENTE"].str.strip() == "")
+            ]
+            for _, s_row in sin_doc.head(3).iterrows():
+                alertas_html.append(
+                    f"""
+                    <div class="alert-item" style="--alert-color: #2B5B84; --alert-bg: #EFF6FF;">
+                        <strong>Sección sin docente asignado</strong><br>
+                        {s_row['PROGRAMA']} — Sección {s_row['SECCION']} ({s_row['TURNO']} · {s_row['DIAS']})
+                    </div>
+                    """
+                )
+
+        if alertas_html:
+            st.markdown("".join(alertas_html), unsafe_allow_html=True)
+        else:
+            st.markdown(
+                """
+                <div class="alert-item" style="--alert-color: #2E6F56; --alert-bg: #ECFDF5;">
+                    <strong>Operación al día</strong><br>
+                    No se registran saldos vencidos, contratos próximos a vencer ni secciones sin docente.
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+
+with tab0:
+    render_tab0()
 
 
 # ==============================================================================
@@ -1051,13 +1806,23 @@ def render_tab1():
         retirados = df_maestro[df_maestro["ESTADO_ACADEMICO"] == "RETIRADO"]
 
     c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Niños En Curso", len(activos))
-    c2.metric("Activos Al Día", len(al_dia))
-    c3.metric("Activos Atrasados", len(atrasados))
-    c4.metric("Por Iniciar", len(por_iniciar))
-    c5.metric("Retirados", len(retirados))
+    with c1:
+        render_kpi_card("Niños En Curso", f"{len(activos)}", "Asistencia regular", "#1E4D5C")
+    with c2:
+        render_kpi_card("Activos Al Día", f"{len(al_dia)}", "Sin cuotas vencidas", "#2E6F56")
+    with c3:
+        render_kpi_card("Activos Atrasados", f"{len(atrasados)}", "Requieren seguimiento", "#B43C3C")
+    with c4:
+        render_kpi_card("Por Iniciar", f"{len(por_iniciar)}", "Vacantes reservadas", "#2B5B84")
+    with c5:
+        render_kpi_card("Retirados", f"{len(retirados)}", "Histórico inactivo", "#849198")
 
     st.divider()
+
+    render_section_header(
+        "Directorio General de Alumnos Matriculados",
+        "Filtra por modalidad, etapa pedagógica, sección o busca directamente por DNI y apellidos",
+    )
 
     f1, f2, f3, f4, f5 = st.columns(5)
     modalidades_disp = ["TODAS", "CON ACOMPAÑAMIENTO", "INDEPENDIENTE"]
@@ -1080,7 +1845,7 @@ def render_tab1():
     sel_est_acad = f4.selectbox("Estado Académico", estados_acad, key="t1_est")
 
     busqueda = normalizar_texto(
-        f5.text_input("Buscar Menor o Apoderado (DNI / Nombre)", key="t1_busq")
+        f5.text_input("Buscar Menor o Apoderado", placeholder="DNI o apellidos...", key="t1_busq")
     )
 
     if sel_programa != "TODOS" and sel_seccion != "TODAS" and not cat_activos.empty:
@@ -1090,12 +1855,12 @@ def render_tab1():
         if not info_sec.empty:
             s_row = info_sec.iloc[0]
             f_ini_txt = str(s_row.get("FECHA INICIO", "")).strip()
-            extra_ini = f" | **Inicio:** {f_ini_txt}" if f_ini_txt else ""
-            aux_txt = f" | **Auxiliar:** {s_row['AUXILIAR']}" if s_row.get("AUXILIAR") else ""
+            extra_ini = f" · Inicio: {f_ini_txt}" if f_ini_txt else ""
+            aux_txt = f" · Auxiliar: {s_row['AUXILIAR']}" if s_row.get("AUXILIAR") else ""
             st.info(
-                f"🧸 **{sel_programa} ({s_row.get('RANGO DE EDAD', '')}) — Sección {sel_seccion} [{s_row['ESTADO']}]** | "
-                f"**Modalidad:** {s_row.get('MODALIDAD', '')} | **Turno:** {s_row['TURNO']} ({s_row['DIAS']} | {s_row['HORARIO']}) | "
-                f"**Docente:** {s_row['DOCENTE'] or 'POR ASIGNAR'}{aux_txt}{extra_ini}"
+                f"**{sel_programa} ({s_row.get('RANGO DE EDAD', '')}) — Sección {sel_seccion} [{s_row['ESTADO']}]** | "
+                f"Modalidad: {s_row.get('MODALIDAD', '')} | Turno: {s_row['TURNO']} ({s_row['DIAS']} · {s_row['HORARIO']}) | "
+                f"Docente: {s_row['DOCENTE'] or 'POR ASIGNAR'}{aux_txt}{extra_ini}"
             )
 
     if not df_maestro.empty:
@@ -1126,22 +1891,23 @@ def render_tab1():
     else:
         st.info("Aún no hay niños matriculados en la hoja ALUMNOS. Utiliza el formulario inferior para registrar la primera matrícula.")
 
+    st.write("")
     col_add, col_edit = st.columns(2)
 
     with col_add:
-        with st.expander("➕ Matricular Menor (Nuevo / Avanza Etapa / Paralelo)", expanded=False):
+        with st.expander("Matricular Menor (Nuevo / Avanza Etapa / Paralelo)", expanded=False):
             tipo_matricula = st.radio(
                 "Tipo de Matrícula",
                 [
-                    "🆕 Alumno Nuevo",
-                    "🎓 Alumno Antiguo (Pasa de Programa)",
-                    "🔀 Alumno Antiguo (Taller / Programa en Paralelo)",
+                    "Alumno Nuevo",
+                    "Alumno Antiguo (Pasa de Programa)",
+                    "Alumno Antiguo (Taller / Programa en Paralelo)",
                 ],
                 horizontal=True,
                 key="tipo_mat_radio",
             )
 
-            if tipo_matricula == "🆕 Alumno Nuevo":
+            if tipo_matricula == "Alumno Nuevo":
                 m_programa = st.selectbox("1. Selecciona el Programa Explora", lista_programas_catalogo, key="mat_prog")
                 secs_disponibles = (
                     cat_activos[cat_activos["PROGRAMA"] == m_programa]
@@ -1163,7 +1929,7 @@ def render_tab1():
                     m_seccion = st.text_input("2. Sección (ej. A1, B1)").strip().upper()
 
                 with st.form("form_nuevo_alumno", clear_on_submit=True):
-                    st.markdown("**👨‍👩‍👧 Datos del Apoderado**")
+                    st.markdown("**Datos del Apoderado**")
                     ap1, ap2 = st.columns(2)
                     n_dni_apo = ap1.text_input("DNI del Apoderado (8 dígitos)").strip()
                     n_cel_apo = ap2.text_input("Celular del Apoderado").strip()
@@ -1172,7 +1938,7 @@ def render_tab1():
                     n_ape_apo = ap3.text_input("Apellidos del Apoderado").strip().upper()
                     n_nom_apo = ap4.text_input("Nombres del Apoderado").strip().upper()
 
-                    st.markdown("**👶 Datos del Menor**")
+                    st.markdown("**Datos del Menor**")
                     mn1, mn2 = st.columns(2)
                     n_dni_men = mn1.text_input("DNI del Menor (8 dígitos)").strip()
                     n_fnac_men = mn2.date_input(
@@ -1186,7 +1952,7 @@ def render_tab1():
                     n_ape_men = mn3.text_input("Apellidos del Menor").strip().upper()
                     n_nom_men = mn4.text_input("Nombres del Menor").strip().upper()
 
-                    st.markdown("**💳 Condiciones de Matrícula y Pago**")
+                    st.markdown("**Condiciones de Matrícula y Pago**")
                     c_ing, c_frec = st.columns(2)
                     n_fecha_ing = c_ing.date_input("Fecha de Ingreso / Matrícula", value=datetime.date.today())
                     n_frecuencia = c_frec.selectbox("Frecuencia de Pago", ["MENSUAL", "TRIMESTRAL", "SEMESTRAL"])
@@ -1202,13 +1968,13 @@ def render_tab1():
                         LISTA_PROGRAMAS_BASE,
                     )
 
-                    if st.form_submit_button("✅ Guardar Matrícula"):
+                    if st.form_submit_button("Guardar Matrícula"):
                         if not n_dni_apo or not n_ape_apo or not n_dni_men or not n_ape_men or not n_nom_men or not m_seccion:
                             st.error("Completa los datos obligatorios del Apoderado, del Menor y la Sección.")
                         elif not df_alumnos.empty and n_dni_men.zfill(8) in df_alumnos["DNI_MENOR"].values:
                             st.warning(
                                 "El DNI del menor ya existe en la base de datos. Selecciona arriba "
-                                "'🎓 Alumno Antiguo (Pasa de Programa)' o '🔀 Alumno Antiguo (Taller / Programa en Paralelo)'."
+                                "'Alumno Antiguo (Pasa de Programa)' o 'Alumno Antiguo (Taller / Programa en Paralelo)'."
                             )
                         else:
                             dni_apo_fmt = n_dni_apo.zfill(8)
@@ -1258,7 +2024,7 @@ def render_tab1():
                             st.success(f"Matriculado: {n_ape_men}, {n_nom_men} ({edad_str}) en {m_programa} ({m_seccion}).")
                             st.rerun()
 
-            elif tipo_matricula == "🎓 Alumno Antiguo (Pasa de Programa)":
+            elif tipo_matricula == "Alumno Antiguo (Pasa de Programa)":
                 if df_alumnos.empty:
                     st.warning("No hay niños registrados todavía.")
                 else:
@@ -1267,7 +2033,7 @@ def render_tab1():
                         for idx, r in df_alumnos.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"]).iterrows()
                     }
                     sel_ant_lbl = st.selectbox(
-                        "🔍 Busca al menor por DNI o Apellidos (elige el registro que avanza de etapa)",
+                        "Busca al menor por DNI o Apellidos (elige el registro que avanza de etapa)",
                         list(opciones_ant.keys()),
                         key="ant_buscar_alu",
                     )
@@ -1278,9 +2044,9 @@ def render_tab1():
                     prog_sugerido = sugerir_programa_por_edad(row_ant["FECHA_NACIMIENTO"])
 
                     st.info(
-                        f"👶 **{row_ant['APELLIDOS_MENOR']}, {row_ant['NOMBRES_MENOR']}** (DNI: `{dni_ant}` | Edad actual: `{edad_ant}`)\n\n"
-                        f"👨‍👩‍👧 **Apoderado:** {row_ant['APELLIDOS_APODERADO']}, {row_ant['NOMBRES_APODERADO']} (Cel: `{row_ant['CELULAR_APODERADO'] or 'S/N'}`)\n\n"
-                        f"**Programa que culmina:** {row_ant['PROGRAMA']} ({row_ant['SECCION']}) | **Sugerido por edad:** `{prog_sugerido}`"
+                        f"**{row_ant['APELLIDOS_MENOR']}, {row_ant['NOMBRES_MENOR']}** (DNI: `{dni_ant}` · Edad actual: `{edad_ant}`)\n\n"
+                        f"**Apoderado:** {row_ant['APELLIDOS_APODERADO']}, {row_ant['NOMBRES_APODERADO']} (Cel: `{row_ant['CELULAR_APODERADO'] or 'S/N'}`)\n\n"
+                        f"**Programa que culmina:** {row_ant['PROGRAMA']} ({row_ant['SECCION']}) · **Sugerido por edad:** `{prog_sugerido}`"
                     )
 
                     idx_default_prog = (
@@ -1329,7 +2095,7 @@ def render_tab1():
                             value=(str(row_ant["ESTADO_ACADEMICO"]).strip().upper() in ("EN CURSO", "CULMINADO")),
                         )
 
-                        if st.form_submit_button("✅ Matricular en Siguiente Programa"):
+                        if st.form_submit_button("Matricular en Siguiente Programa"):
                             if not ant_seccion:
                                 st.error("Indica la sección del nuevo programa.")
                             else:
@@ -1387,7 +2153,7 @@ def render_tab1():
                         for _, r in df_unicos_par.iterrows()
                     }
                     sel_par_lbl = st.selectbox(
-                        "🔍 Busca al menor por DNI o Apellidos",
+                        "Busca al menor por DNI o Apellidos",
                         list(opciones_par.keys()),
                         key="par_buscar_alu",
                     )
@@ -1404,7 +2170,7 @@ def render_tab1():
                     ]
 
                     st.info(
-                        f"👶 **{row_par['APELLIDOS_MENOR']}, {row_par['NOMBRES_MENOR']}** (DNI: `{dni_par}`)\n\n"
+                        f"**{row_par['APELLIDOS_MENOR']}, {row_par['NOMBRES_MENOR']}** (DNI: `{dni_par}`)\n\n"
                         f"**Programas actuales activos (se mantendrán activos):** "
                         f"{', '.join(detalle_activos) if detalle_activos else 'Ninguno activo'}"
                     )
@@ -1435,7 +2201,7 @@ def render_tab1():
                         par_meses = pc3.number_input("Meses / Cuotas", min_value=1, value=2, step=1)
                         par_fecha_inicio = pc4.date_input("Primer Pago / Inicio", value=par_f_ini)
 
-                        if st.form_submit_button("✅ Registrar Programa en Paralelo"):
+                        if st.form_submit_button("Registrar Programa en Paralelo"):
                             if not par_seccion:
                                 st.error("Indica la sección para el programa en paralelo.")
                             else:
@@ -1479,7 +2245,7 @@ def render_tab1():
                                     )
                                     st.rerun()
 
-        with st.expander("⏳ Ampliar Meses / Renovación de Permanencia", expanded=False):
+        with st.expander("Ampliar Meses / Renovación de Permanencia", expanded=False):
             if not df_alumnos.empty:
                 opciones_ext = {
                     f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']} | {r['PROGRAMA']} ({r['SECCION']}) - {int(r['CUOTAS_A_PAGAR'])} meses": idx
@@ -1492,7 +2258,7 @@ def render_tab1():
                 meses_act = int(row_ext["CUOTAS_A_PAGAR"])
                 st.caption(f"Permanencia pactada actual en **{row_ext['PROGRAMA']}**: **{meses_act} meses**.")
                 meses_extra = st.number_input("Meses adicionales a sumar (+1, +2, +3...)", min_value=1, max_value=12, value=1, step=1)
-                if st.button("✅ Aplicar Ampliación de Meses", key="btn_ext_meses"):
+                if st.button("Aplicar Ampliación de Meses", key="btn_ext_meses"):
                     df_alu_upd = df_alumnos.copy()
                     nuevo_total = meses_act + int(meses_extra)
                     df_alu_upd.at[idx_ext, "CUOTAS_A_PAGAR"] = nuevo_total
@@ -1505,7 +2271,7 @@ def render_tab1():
                     st.rerun()
 
     with col_edit:
-        with st.expander("✏️ Cambiar Estado Académico (Retiro / Culminado)"):
+        with st.expander("Cambiar Estado Académico (Retiro / Culminado)"):
             if not df_alumnos.empty:
                 opciones_alum = {
                     f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']} ({r['PROGRAMA']} - {r['SECCION']})": idx
@@ -1556,9 +2322,9 @@ def render_tab1():
                     st.success("Estado académico actualizado.")
                     st.rerun()
 
-        with st.expander("🏫 Abrir Nueva Sección en Catálogo"):
+        with st.expander("Abrir Nueva Sección en Catálogo"):
             cat_top1, cat_top2 = st.columns(2)
-            opciones_progs_cat = lista_programas_catalogo + ["➕ NUEVO PROGRAMA / TALLER..."]
+            opciones_progs_cat = lista_programas_catalogo + ["+ NUEVO PROGRAMA / TALLER..."]
             sel_prog_cat = cat_top1.selectbox(
                 "1. Programa Explora",
                 opciones_progs_cat,
@@ -1570,7 +2336,7 @@ def render_tab1():
                 key="cat_turno_sel",
             )
 
-            if sel_prog_cat == "➕ NUEVO PROGRAMA / TALLER...":
+            if sel_prog_cat == "+ NUEVO PROGRAMA / TALLER...":
                 c_prog_input = st.text_input(
                     "Escribe el nombre del nuevo programa o taller",
                     key="cat_prog_nuevo_txt",
@@ -1585,12 +2351,12 @@ def render_tab1():
             if c_programa:
                 if secs_ya_registradas:
                     st.caption(
-                        f"🔒 Secciones ya registradas en **{c_programa} ({c_turno})**: "
+                        f"Secciones registradas en **{c_programa} ({c_turno})**: "
                         f"**{', '.join(secs_ya_registradas)}** → Siguiente correlativo: **{c_seccion}**"
                     )
                 else:
                     st.caption(
-                        f"🆕 Sin secciones previas en **{c_programa} ({c_turno})** → Se asignará: **{c_seccion}**"
+                        f"Sin secciones previas en **{c_programa} ({c_turno})** → Se asignará: **{c_seccion}**"
                     )
 
             info_prog_base = PROGRAMAS_EXPLORA_DEFAULT[
@@ -1659,7 +2425,7 @@ def render_tab1():
                 c_fecha_inicio = cat_f1.date_input("Fecha de Inicio", value=datetime.date.today())
                 c_fecha_termino = cat_f2.date_input("Fecha de Término (opcional)", value=None)
 
-                if st.form_submit_button(f"✅ Guardar Sección ({c_seccion})"):
+                if st.form_submit_button(f"Guardar Sección ({c_seccion})"):
                     if not c_programa:
                         st.error("Selecciona o escribe el nombre del Programa.")
                     elif not c_dias_sel:
@@ -1728,11 +2494,16 @@ def render_tab2():
     )
 
     k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("Total Recaudado", f"S/ {recaudado_total:,.2f}")
-    k2.metric("Descuentos Otorgados", f"S/ {descuentos_total:,.2f}")
-    k3.metric("Deuda Vencida (En Curso)", f"S/ {deuda_vencida_activos:,.2f}")
-    k4.metric("Saldo Total por Cobrar", f"S/ {saldo_futuro_activos:,.2f}")
-    k5.metric("Planilla Mensual Vigente", f"S/ {planilla_vigente:,.2f}")
+    with k1:
+        render_kpi_card("Total Recaudado", f"S/ {recaudado_total:,.2f}", "Ingresos efectivos", "#2E6F56")
+    with k2:
+        render_kpi_card("Descuentos Otorgados", f"S/ {descuentos_total:,.2f}", "Bonificaciones aplicadas", "#2B5B84")
+    with k3:
+        render_kpi_card("Deuda Vencida", f"S/ {deuda_vencida_activos:,.2f}", "Alumnos en curso", "#B43C3C")
+    with k4:
+        render_kpi_card("Saldo por Cobrar", f"S/ {saldo_futuro_activos:,.2f}", "Cuotas futuras pactadas", "#1E4D5C")
+    with k5:
+        render_kpi_card("Planilla Mensual", f"S/ {planilla_vigente:,.2f}", "Contratos vigentes", "#C86D44")
 
     st.divider()
 
@@ -1740,10 +2511,15 @@ def render_tab2():
         st.info("No hay registros financieros de alumnos todavía.")
         return
 
+    render_section_header(
+        "Balance Detallado por Alumno y Contrato",
+        "Control de cuotas vencidas, pagos realizados, descuentos y saldos exigibles",
+    )
+
     ff1, ff2, ff3, ff4 = st.columns([1.3, 1, 1, 0.9])
     busq_fin = normalizar_texto(
         ff1.text_input(
-            "🔍 Buscar por DNI o Apellido (Menor o Apoderado)",
+            "Buscar por DNI o Apellido",
             placeholder="Ej: 75123456 o Villarreal...",
             key="fin_busq",
         )
@@ -1807,7 +2583,10 @@ with tab2:
 # ==============================================================================
 @_fragment
 def render_tab3():
-    st.subheader("Nuevo Registro de Pago o Abono")
+    render_section_header(
+        "Nuevo Registro de Pago o Abono",
+        "Registra ingresos por matrícula, mensualidades o adelantos vinculados al menor",
+    )
 
     if df_maestro.empty:
         st.warning("No hay menores matriculados todavía.")
@@ -1826,10 +2605,16 @@ def render_tab3():
         dni_menor_sel = info_alum["DNI_MENOR"]
 
         i1, i2, i3, i4 = st.columns(4)
-        i1.info(f"**Cuota Pactada:** S/ {float(info_alum['CUOTA_PACTADA']):.2f}")
-        i2.info(f"**Cuotas Completadas:** {int(info_alum['CUOTAS_PAGADAS'])} / {int(info_alum['CUOTAS_A_PAGAR'])}")
-        i3.info(f"**Saldo Vencido:** S/ {float(info_alum['SALDO_VENCIDO']):.2f}")
-        i4.info(f"**Estado Actual:** {info_alum['ESTADO_FINANCIERO']}")
+        with i1:
+            render_kpi_card("Cuota Pactada", f"S/ {float(info_alum['CUOTA_PACTADA']):.2f}", info_alum["FRECUENCIA_PAGO"], "#1E4D5C")
+        with i2:
+            render_kpi_card("Cuotas Cubiertas", f"{int(info_alum['CUOTAS_PAGADAS'])} / {int(info_alum['CUOTAS_A_PAGAR'])}", "Progreso del plan", "#2B5B84")
+        with i3:
+            render_kpi_card("Saldo Vencido", f"S/ {float(info_alum['SALDO_VENCIDO']):.2f}", "Exigible a la fecha", "#B43C3C" if float(info_alum["SALDO_VENCIDO"]) > 0 else "#2E6F56")
+        with i4:
+            render_kpi_card("Estado Financiero", f"{info_alum['ESTADO_FINANCIERO']}", f"{info_alum['PROGRAMA']} ({info_alum['SECCION']})", "#C86D44")
+
+        st.write("")
 
         with st.form("form_registrar_pago", clear_on_submit=True):
             p1, p2, p3, p4 = st.columns(4)
@@ -1846,7 +2631,7 @@ def render_tab3():
                 "Concepto / Observación (ej. MATRÍCULA, MENSUALIDAD ENERO, ADELANTO)"
             ).strip().upper()
 
-            if st.form_submit_button("✅ Registrar Pago"):
+            if st.form_submit_button("Registrar Pago"):
                 if p_monto <= 0 and p_descuento <= 0:
                     st.error("Ingresa un monto pagado o un descuento mayor a S/ 0.00.")
                 else:
@@ -1884,18 +2669,21 @@ def render_tab3():
                     st.cache_data.clear()
                     st.success(
                         f"Pago registrado para {info_alum['APELLIDOS_MENOR']}, {info_alum['NOMBRES_MENOR']} "
-                        f"(Pagado: S/ {p_monto:.2f} | Descuento: S/ {p_descuento:.2f})."
+                        f"(Pagado: S/ {p_monto:.2f} · Descuento: S/ {p_descuento:.2f})."
                     )
                     st.rerun()
 
     st.divider()
-    st.subheader("Historial de Movimientos Recientes")
+    render_section_header(
+        "Historial de Movimientos Recientes",
+        "Consulta y filtra todos los abonos y descuentos registrados en caja",
+    )
 
     if not df_pagos.empty:
         bp1, bp2 = st.columns([1.4, 2.6])
         busq_pagos = normalizar_texto(
             bp1.text_input(
-                "🔍 Buscar pagos por DNI, Apellido, Nombre o Concepto",
+                "Buscar pagos por DNI, Apellido, Nombre o Concepto",
                 placeholder="Ej: 75123456 o EXPLORA KIDS...",
                 key="pagos_hist_busq",
             )
@@ -1907,9 +2695,9 @@ def render_tab3():
             total_p_busq = df_pagos_vis["MONTO PAGADO"].sum()
             total_d_busq = df_pagos_vis["DESCUENTO"].sum()
             bp2.info(
-                f"📊 **Resultados encontrados:** {len(df_pagos_vis)} pago(s) | "
-                f"**Total Pagado:** S/ {total_p_busq:,.2f} | "
-                f"**Descuentos:** S/ {total_d_busq:,.2f} | "
+                f"**Resultados encontrados:** {len(df_pagos_vis)} pago(s) · "
+                f"**Total Pagado:** S/ {total_p_busq:,.2f} · "
+                f"**Descuentos:** S/ {total_d_busq:,.2f} · "
                 f"**Total Cubierto:** S/ {(total_p_busq + total_d_busq):,.2f}"
             )
 
@@ -1927,26 +2715,34 @@ with tab3:
 # ==============================================================================
 @_fragment
 def render_tab4():
-    st.subheader("Historial Educativo y Progresión por Etapas (Explora)")
-
     if df_record.empty:
         st.info("Aún no hay menores registrados para mostrar su historial educativo.")
         return
 
-    r1, r2, r3, r4 = st.columns(4)
-    r1.metric("Total Niños Registrados", len(df_record))
-    r2.metric("Programas Culminados", int(df_record["CANT_CULMINADOS"].sum()))
     en_pre_kinder = len(df_record[df_record["PROGRAMA_ACTUAL"].str.contains("PRE KINDER", na=False)])
-    r3.metric("En Etapa Pre Kinder", en_pre_kinder)
     prom_av = int(round(df_record["AVANCE_NUM"].mean())) if not df_record.empty else 0
-    r4.metric("Progresión Promedio", f"{prom_av}%")
+
+    r1, r2, r3, r4 = st.columns(4)
+    with r1:
+        render_kpi_card("Niños Registrados", f"{len(df_record)}", "Padrón histórico", "#1E4D5C")
+    with r2:
+        render_kpi_card("Programas Culminados", f"{int(df_record['CANT_CULMINADOS'].sum())}", "Etapas completadas", "#2E6F56")
+    with r3:
+        render_kpi_card("Etapa Pre Kinder", f"{en_pre_kinder}", "Nivel independiente", "#C86D44")
+    with r4:
+        render_kpi_card("Progresión Promedio", f"{prom_av}%", "Ruta pedagógica Explora", "#2B5B84")
 
     st.divider()
+
+    render_section_header(
+        "Historial Educativo y Progresión por Etapas",
+        "Seguimiento evolutivo de cada menor a través de los niveles de estimulación temprana",
+    )
 
     m1, m2 = st.columns([1.2, 1.8])
     sel_prog_hist = m1.selectbox("Filtrar por Programa Actual", ["TODOS"] + lista_programas_catalogo, key="mod_prog")
     busq_mod = normalizar_texto(
-        m2.text_input("Buscar por DNI o Apellidos (Menor o Apoderado)", key="mod_busq")
+        m2.text_input("Buscar por DNI o Apellidos", placeholder="DNI o apellidos...", key="mod_busq")
     )
 
     df_rec_view = df_record
@@ -1972,7 +2768,7 @@ def render_tab4():
     col_ficha, col_reg_prog = st.columns([1.3, 1])
 
     with col_ficha:
-        st.markdown("**🔍 Ficha de Desarrollo y Etapas del Menor**")
+        render_section_header("Ficha de Desarrollo y Etapas del Menor")
         opciones_ficha = {
             f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']} ({r['EDAD']})": r["DNI_MENOR"]
             for _, r in df_record.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"]).iterrows()
@@ -1994,11 +2790,11 @@ def render_tab4():
             p_name = p_row["PROGRAMA"]
             pn = normalizar_texto(p_name)
             if pn in culm_set:
-                sit = "✅ CULMINADO"
+                sit = "CULMINADO"
             elif pn in ec_set:
-                sit = "🟡 EN CURSO"
+                sit = "EN CURSO"
             else:
-                sit = "⬜ PENDIENTE / NO LLEVADO"
+                sit = "PENDIENTE"
             detalle_etapas.append({
                 "ETAPA": p_row["ORDEN_ETAPA"],
                 "PROGRAMA EXPLORA": p_name,
@@ -2009,7 +2805,7 @@ def render_tab4():
         st.dataframe(pd.DataFrame(detalle_etapas), use_container_width=True, hide_index=True)
 
     with col_reg_prog:
-        st.markdown("**➕ Registrar Programa en Historial Educativo**")
+        render_section_header("Registrar Programa en Historial")
         opciones_hist_alu = {
             f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']}": r
             for _, r in df_record.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"]).iterrows()
@@ -2023,7 +2819,7 @@ def render_tab4():
             prog_estado = st.selectbox("Estado del Programa", ["CULMINADO", "EN CURSO", "RETIRADO"])
             prog_fecha = st.date_input("Fecha de Registro / Culminación", value=datetime.date.today())
 
-            if st.form_submit_button("✅ Guardar en Historial Educativo"):
+            if st.form_submit_button("Guardar en Historial Educativo"):
                 nombre_final_prog = prog_otro if prog_otro else prog_elegido
                 ya_existe = False
                 if not df_historial.empty:
@@ -2063,7 +2859,10 @@ with tab4:
 # ==============================================================================
 @_fragment
 def render_tab5():
-    st.subheader("Oferta de Programas y Secciones Disponibles")
+    render_section_header(
+        "Oferta de Programas y Secciones Disponibles",
+        "Administra horarios, docentes asignados, aulas y vigencia de cada sección",
+    )
 
     if not df_catalogo.empty:
         if not df_maestro.empty:
@@ -2123,7 +2922,8 @@ def render_tab5():
             hide_index=True,
         )
 
-        with st.expander("✏️ Editar Programa / Sección Existente", expanded=False):
+        st.write("")
+        with st.expander("Editar Programa / Sección Existente", expanded=False):
             opciones_cat_edit = {
                 f"{r['PROGRAMA']} — Sección {r['SECCION']} [{r['ESTADO']}] ({r['TURNO']} | {r['DIAS']} | {r['HORARIO']})": idx
                 for idx, r in df_catalogo.iterrows()
@@ -2213,7 +3013,7 @@ def render_tab5():
                 ed_fecha_ini = ed_f2.date_input("Fecha de Inicio", value=f_ini_ed_def)
                 ed_fecha_fin = ed_f3.date_input("Fecha de Término (opcional)", value=f_fin_ed_def)
 
-                if st.form_submit_button("💾 Guardar Cambios del Programa / Sección"):
+                if st.form_submit_button("Guardar Cambios del Programa / Sección"):
                     if not ed_programa or not ed_seccion:
                         st.error("El nombre del Programa y la Sección son obligatorios.")
                     elif not ed_dias_sel:
@@ -2251,14 +3051,32 @@ def render_tab5():
         st.info("No hay secciones registradas en CATALOGO todavía.")
 
     st.divider()
-    st.subheader("Estructura Pedagógica por Etapas — Explora")
+    render_section_header(
+        "Estructura Pedagógica por Etapas — Explora",
+        "Niveles curriculares organizados según edad madurativa y modalidad de acompañamiento",
+    )
 
     mc1, mc2, mc3, mc4 = st.columns(4)
-    mc1.info("**👶 EXPLORA BABY**\n\n4 a 11 meses · Con acompañamiento")
-    mc2.info("**🧸 EXPLORA KIDS**\n\n1 a 2 años · Con acompañamiento")
-    mc3.info("**🎨 EXPLORA JUNIOR**\n\n2 a 3 años · Con acompañamiento")
-    mc4.info("**🎒 EXPLORA PRE KINDER**\n\n2 a 3 años · Independiente")
+    etapas_cards = [
+        (mc1, "Etapa 01", "EXPLORA BABY", "4 a 11 meses · Con acompañamiento", "#1E4D5C"),
+        (mc2, "Etapa 02", "EXPLORA KIDS", "1 a 2 años · Con acompañamiento", "#2E6F56"),
+        (mc3, "Etapa 03", "EXPLORA JUNIOR", "2 a 3 años · Con acompañamiento", "#C86D44"),
+        (mc4, "Etapa 04", "EXPLORA PRE KINDER", "2 a 3 años · Independiente", "#2B5B84"),
+    ]
+    for col_c, badge_t, title_t, meta_t, color_t in etapas_cards:
+        with col_c:
+            st.markdown(
+                f"""
+                <div class="stage-card" style="--stage-color: {color_t};">
+                    <span class="stage-badge">{badge_t}</span>
+                    <div class="stage-title">{title_t}</div>
+                    <div class="stage-meta">{meta_t}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
+    st.write("")
     st.dataframe(PROGRAMAS_EXPLORA_DEFAULT, use_container_width=True, hide_index=True)
 
 
@@ -2271,8 +3089,6 @@ with tab5:
 # ==============================================================================
 @_fragment
 def render_tab6():
-    st.subheader("Gestión de Personal y Contratos Laborales")
-
     total_trab = len(df_trabajadores)
     contratos_vig = (
         df_laboral[df_laboral["ESTADO_CONTRATO"] == "VIGENTE"]
@@ -2282,15 +3098,18 @@ def render_tab6():
     masa_salarial = contratos_vig["REMUNERACIÓN PERCIBIDA"].sum() if not contratos_vig.empty else 0.0
 
     p1, p2, p3 = st.columns(3)
-    p1.metric("Personal Registrado", total_trab)
-    p2.metric("Contratos Vigentes", len(contratos_vig))
-    p3.metric("Planilla Mensual Vigente", f"S/ {masa_salarial:,.2f}")
+    with p1:
+        render_kpi_card("Personal Registrado", f"{total_trab}", "Directorio institucional", "#1E4D5C")
+    with p2:
+        render_kpi_card("Contratos Vigentes", f"{len(contratos_vig)}", "Personal activo en funciones", "#2E6F56")
+    with p3:
+        render_kpi_card("Planilla Mensual Vigente", f"S/ {masa_salarial:,.2f}", "Compromiso salarial mensual", "#C86D44")
 
     st.divider()
 
     sub_tab_contratos, sub_tab_ficha = st.tabs([
-        "📄 Información Laboral y Contratos",
-        "🪪 Directorio de Trabajadores",
+        "Información Laboral y Contratos",
+        "Directorio de Trabajadores",
     ])
 
     with sub_tab_contratos:
@@ -2308,9 +3127,10 @@ def render_tab6():
         else:
             st.info("No hay registros contractuales en INFORMACIÓN LABORAL todavía.")
 
-        with st.expander("➕ Registrar o Renovar Contrato Laboral", expanded=False):
+        st.write("")
+        with st.expander("Registrar o Renovar Contrato Laboral", expanded=False):
             if df_trabajadores.empty:
-                st.warning("Primero registra al trabajador en la pestaña '🪪 Directorio de Trabajadores'.")
+                st.warning("Primero registra al trabajador en la pestaña 'Directorio de Trabajadores'.")
             else:
                 opciones_trab = {
                     f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} ({r['FORMACIÓN ACADÉMICA']})": r
@@ -2342,7 +3162,7 @@ def render_tab6():
                     l_fecha_ing = lc5.date_input("Fecha de Inicio de Contrato", value=datetime.date.today())
                     l_fecha_sal = lc6.date_input("Fecha de Salida / Término (dejar vacío si es indefinido)", value=None)
 
-                    if st.form_submit_button("✅ Guardar Contrato Laboral"):
+                    if st.form_submit_button("Guardar Contrato Laboral"):
                         if not l_cargo:
                             st.error("Ingresa el Cargo o Puesto del trabajador.")
                         elif not l_dias_sel:
@@ -2376,7 +3196,7 @@ def render_tab6():
                             st.rerun()
 
         if not df_laboral.empty:
-            with st.expander("✏️ Editar Contrato Laboral Existente", expanded=False):
+            with st.expander("Editar Contrato Laboral Existente", expanded=False):
                 opciones_lab_ed = {
                     f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} | {r['CARGO'] or 'SIN CARGO'} ({r['MODALIDAD CONTRACTUAL']}) — Ingreso: {r['FECHA INGRESO']}": idx
                     for idx, r in df_laboral.iterrows()
@@ -2433,7 +3253,7 @@ def render_tab6():
                     el_fecha_ing = el5.date_input("Fecha de Inicio de Contrato", value=f_ing_lab_def)
                     el_fecha_sal = el6.date_input("Fecha de Salida / Término (opcional)", value=f_sal_lab_def)
 
-                    if st.form_submit_button("💾 Guardar Cambios del Contrato"):
+                    if st.form_submit_button("Guardar Cambios del Contrato"):
                         if not el_cargo:
                             st.error("Ingresa el Cargo o Puesto del trabajador.")
                         elif not el_dias_sel:
@@ -2470,7 +3290,8 @@ def render_tab6():
         else:
             st.info("No hay trabajadores registrados en TRABAJADORES todavía.")
 
-        with st.expander("➕ Registrar Nuevo Trabajador (Docente / Auxiliar / Administrativo)", expanded=False):
+        st.write("")
+        with st.expander("Registrar Nuevo Trabajador (Docente / Auxiliar / Administrativo)", expanded=False):
             with st.form("form_nuevo_trabajador", clear_on_submit=True):
                 t1, t2 = st.columns(2)
                 t_dni = t1.text_input("DNI (8 dígitos)").strip()
@@ -2489,7 +3310,7 @@ def render_tab6():
                     max_value=datetime.date.today(),
                 )
 
-                if st.form_submit_button("✅ Guardar Trabajador"):
+                if st.form_submit_button("Guardar Trabajador"):
                     if not t_dni or not t_ape or not t_nom:
                         st.error("Completa DNI, Apellidos y Nombres.")
                     elif not df_trabajadores.empty and t_dni.zfill(8) in df_trabajadores["DNI"].values:
@@ -2512,7 +3333,7 @@ def render_tab6():
                         st.rerun()
 
         if not df_trabajadores.empty:
-            with st.expander("✏️ Editar Información de Trabajador", expanded=False):
+            with st.expander("Editar Información de Trabajador", expanded=False):
                 opciones_trab_ed = {
                     f"{r['DNI']} - {r['APELLIDOS']}, {r['NOMBRES']} ({r['FORMACIÓN ACADÉMICA'] or 'SIN FORMACIÓN'})": idx
                     for idx, r in df_trabajadores.sort_values(["APELLIDOS", "NOMBRES"]).iterrows()
@@ -2547,7 +3368,7 @@ def render_tab6():
                         max_value=datetime.date.today(),
                     )
 
-                    if st.form_submit_button("💾 Guardar Cambios del Trabajador"):
+                    if st.form_submit_button("Guardar Cambios del Trabajador"):
                         if not et_dni or not et_ape or not et_nom:
                             st.error("Completa DNI, Apellidos y Nombres.")
                         else:
