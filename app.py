@@ -20,436 +20,451 @@ st.set_page_config(
 def inyectar_sistema_diseno():
     st.markdown(
         """
-        <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
-        :root {
-            --bg-canvas: #F8F7F4;
-            --bg-surface: #FFFFFF;
-            --bg-sidebar: #F2EFE9;
-            --bg-subtle: #F4F1EA;
-            --border-hairline: #E6E2DA;
-            --border-strong: #D3CEC3;
-            --brand-primary: #1E4D5C;
-            --brand-primary-hover: #163A46;
-            --brand-accent: #C86D44;
-            --brand-sage: #2E6F56;
-            --brand-slate-blue: #2B5B84;
-            --brand-amber: #A16207;
-            --brand-danger: #B43C3C;
-            --ink-primary: #1C2529;
-            --ink-secondary: #5A676E;
-            --ink-muted: #849198;
-            --radius-sm: 8px;
-            --radius-md: 12px;
-            --radius-lg: 16px;
-            --shadow-card: 0 1px 3px rgba(24, 39, 44, 0.04), 0 1px 2px rgba(24, 39, 44, 0.02);
-        }
+:root {
+    --bg-canvas: #F8F7F4;
+    --bg-surface: #FFFFFF;
+    --bg-sidebar: #F2EFE9;
+    --bg-subtle: #F4F1EA;
+    --border-hairline: #E6E2DA;
+    --border-strong: #D3CEC3;
+    --brand-primary: #1E4D5C;
+    --brand-primary-hover: #163A46;
+    --brand-accent: #C86D44;
+    --brand-sage: #2E6F56;
+    --brand-slate-blue: #2B5B84;
+    --brand-amber: #A16207;
+    --brand-danger: #B43C3C;
+    --ink-primary: #1C2529;
+    --ink-secondary: #5A676E;
+    --ink-muted: #849198;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-card: 0 1px 3px rgba(24, 39, 44, 0.04), 0 1px 2px rgba(24, 39, 44, 0.02);
+}
 
-        html, body, [class*="css"] {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            color: var(--ink-primary);
-        }
+html, body, [class*="css"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink-primary);
+}
 
-        .stApp {
-            background-color: var(--bg-canvas);
-        }
+.stApp {
+    background-color: var(--bg-canvas);
+}
 
-        header[data-testid="stHeader"] {
-            background-color: rgba(248, 247, 244, 0.85);
-            backdrop-filter: blur(8px);
-        }
+header[data-testid="stHeader"] {
+    background-color: rgba(248, 247, 244, 0.9);
+    backdrop-filter: blur(8px);
+}
 
-        footer {
-            visibility: hidden;
-        }
+footer {
+    visibility: hidden;
+}
 
-        .block-container {
-            padding-top: 2rem;
-            padding-bottom: 3rem;
-            max-width: 1440px;
-        }
+.block-container {
+    padding-top: 3.85rem !important;
+    padding-bottom: 3rem !important;
+    max-width: 1440px;
+}
 
-        h1, h2, h3, h4 {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-            color: var(--ink-primary) !important;
-            letter-spacing: -0.02em;
-        }
+h1, h2, h3, h4 {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    color: var(--ink-primary) !important;
+    letter-spacing: -0.02em;
+}
 
-        /* Sidebar institucional */
-        section[data-testid="stSidebar"] {
-            background-color: var(--bg-sidebar);
-            border-right: 1px solid var(--border-hairline);
-        }
+/* Sidebar institucional */
+section[data-testid="stSidebar"] {
+    background-color: var(--bg-sidebar);
+    border-right: 1px solid var(--border-hairline);
+}
 
-        section[data-testid="stSidebar"] .block-container {
-            padding-top: 1.75rem;
-        }
+section[data-testid="stSidebar"] .block-container {
+    padding-top: 2rem !important;
+}
 
-        /* Barra de navegación por pestañas */
-        div[data-baseweb="tab-list"] {
-            gap: 0.35rem;
-            background-color: var(--bg-surface);
-            padding: 0.35rem;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border-hairline);
-            box-shadow: var(--shadow-card);
-            margin-bottom: 1.25rem;
-            overflow-x: auto;
-        }
+/* Barra de navegación por pestañas */
+div[data-testid="stTabs"] div[data-baseweb="tab-list"],
+div[data-baseweb="tab-list"] {
+    gap: 0.35rem;
+    background-color: var(--bg-surface);
+    padding: 0.35rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-card);
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+}
 
-        button[data-baseweb="tab"] {
-            font-family: 'Inter', sans-serif !important;
-            font-size: 0.86rem !important;
-            font-weight: 500 !important;
-            color: var(--ink-secondary) !important;
-            background-color: transparent !important;
-            border-radius: var(--radius-sm) !important;
-            padding: 0.52rem 0.95rem !important;
-            border: none !important;
-            transition: all 0.16s ease;
-            white-space: nowrap;
-        }
+div[data-testid="stTabs"] button[data-baseweb="tab"],
+button[data-baseweb="tab"] {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.86rem !important;
+    font-weight: 500 !important;
+    color: var(--ink-secondary) !important;
+    background-color: transparent !important;
+    border-radius: var(--radius-sm) !important;
+    padding: 0.52rem 0.95rem !important;
+    border: none !important;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
 
-        button[data-baseweb="tab"]:hover {
-            color: var(--ink-primary) !important;
-            background-color: var(--bg-subtle) !important;
-        }
+div[data-testid="stTabs"] button[data-baseweb="tab"]:hover,
+button[data-baseweb="tab"]:hover {
+    color: var(--ink-primary) !important;
+    background-color: var(--bg-subtle) !important;
+}
 
-        button[data-baseweb="tab"][aria-selected="true"] {
-            background-color: var(--brand-primary) !important;
-            color: #FFFFFF !important;
-            font-weight: 600 !important;
-            box-shadow: 0 1px 2px rgba(30, 77, 92, 0.22);
-        }
+div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"],
+button[data-baseweb="tab"][aria-selected="true"] {
+    background-color: var(--brand-primary) !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+    box-shadow: 0 1px 2px rgba(30, 77, 92, 0.22);
+}
 
-        div[data-baseweb="tab-highlight"],
-        div[data-baseweb="tab-border"] {
-            display: none !important;
-        }
+div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] p,
+button[data-baseweb="tab"][aria-selected="true"] p {
+    color: #FFFFFF !important;
+}
 
-        /* Botones táctiles y jerarquía visual */
-        .stButton > button,
-        .stFormSubmitButton > button {
-            font-family: 'Inter', sans-serif !important;
-            font-weight: 600 !important;
-            font-size: 0.86rem !important;
-            border-radius: var(--radius-sm) !important;
-            padding: 0.55rem 1.1rem !important;
-            transition: all 0.15s ease !important;
-            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04) !important;
-        }
+div[data-baseweb="tab-highlight"],
+div[data-baseweb="tab-border"] {
+    display: none !important;
+}
 
-        .stFormSubmitButton > button,
-        .stButton > button[kind="primary"] {
-            background-color: var(--brand-primary) !important;
-            color: #FFFFFF !important;
-            border: 1px solid var(--brand-primary) !important;
-        }
+/* Botones táctiles y jerarquía visual */
+.stButton > button,
+.stFormSubmitButton > button {
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 600 !important;
+    font-size: 0.86rem !important;
+    border-radius: var(--radius-sm) !important;
+    padding: 0.55rem 1.1rem !important;
+    transition: all 0.15s ease !important;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04) !important;
+}
 
-        .stFormSubmitButton > button:hover,
-        .stButton > button[kind="primary"]:hover {
-            background-color: var(--brand-primary-hover) !important;
-            border-color: var(--brand-primary-hover) !important;
-            transform: translateY(-1px);
-        }
+.stFormSubmitButton > button,
+.stButton > button[kind="primary"] {
+    background-color: var(--brand-primary) !important;
+    color: #FFFFFF !important;
+    border: 1px solid var(--brand-primary) !important;
+}
 
-        .stButton > button[kind="secondary"] {
-            background-color: var(--bg-surface) !important;
-            color: var(--ink-primary) !important;
-            border: 1px solid var(--border-strong) !important;
-        }
+.stFormSubmitButton > button:hover,
+.stButton > button[kind="primary"]:hover {
+    background-color: var(--brand-primary-hover) !important;
+    border-color: var(--brand-primary-hover) !important;
+    transform: translateY(-1px);
+}
 
-        .stButton > button[kind="secondary"]:hover {
-            background-color: var(--bg-subtle) !important;
-            border-color: var(--brand-primary) !important;
-            color: var(--brand-primary) !important;
-        }
+.stButton > button[kind="secondary"] {
+    background-color: var(--bg-surface) !important;
+    color: var(--ink-primary) !important;
+    border: 1px solid var(--border-strong) !important;
+}
 
-        /* Inputs, Selectbox, DateInput y TimeInput */
-        div[data-baseweb="input"] > div,
-        div[data-baseweb="select"] > div,
-        div[data-baseweb="base-input"] {
-            background-color: var(--bg-surface) !important;
-            border-color: var(--border-strong) !important;
-            border-radius: var(--radius-sm) !important;
-        }
+.stButton > button[kind="secondary"]:hover {
+    background-color: var(--bg-subtle) !important;
+    border-color: var(--brand-primary) !important;
+    color: var(--brand-primary) !important;
+}
 
-        div[data-baseweb="input"] > div:focus-within,
-        div[data-baseweb="select"] > div:focus-within {
-            border-color: var(--brand-primary) !important;
-            box-shadow: 0 0 0 2px rgba(30, 77, 92, 0.12) !important;
-        }
+/* Inputs, Selectbox, DateInput y TimeInput */
+div[data-baseweb="input"] > div,
+div[data-baseweb="select"] > div,
+div[data-baseweb="base-input"] {
+    background-color: var(--bg-surface) !important;
+    border-color: var(--border-strong) !important;
+    border-radius: var(--radius-sm) !important;
+}
 
-        /* Tags en Multiselect (días de semana) */
-        span[data-baseweb="tag"] {
-            background-color: #E7F0F3 !important;
-            color: var(--brand-primary) !important;
-            border-radius: 6px !important;
-            font-weight: 600 !important;
-        }
+div[data-baseweb="input"] > div:focus-within,
+div[data-baseweb="select"] > div:focus-within {
+    border-color: var(--brand-primary) !important;
+    box-shadow: 0 0 0 2px rgba(30, 77, 92, 0.12) !important;
+}
 
-        /* Formularios y Expanders como tarjetas limpias */
-        div[data-testid="stForm"] {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-radius: var(--radius-md);
-            padding: 1.25rem 1.35rem;
-            box-shadow: var(--shadow-card);
-        }
+/* Tags en Multiselect (días de semana) */
+span[data-baseweb="tag"] {
+    background-color: #E7F0F3 !important;
+    color: var(--brand-primary) !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+}
 
-        div[data-testid="stExpander"] {
-            background-color: var(--bg-surface) !important;
-            border: 1px solid var(--border-hairline) !important;
-            border-radius: var(--radius-md) !important;
-            box-shadow: var(--shadow-card);
-            overflow: hidden;
-            margin-top: 0.5rem;
-        }
+/* Formularios y Expanders como tarjetas limpias */
+div[data-testid="stForm"] {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 1.25rem 1.35rem;
+    box-shadow: var(--shadow-card);
+}
 
-        div[data-testid="stExpander"] summary {
-            font-weight: 600 !important;
-            color: var(--ink-primary) !important;
-            padding: 0.75rem 1rem !important;
-        }
+div[data-testid="stExpander"] {
+    background-color: var(--bg-surface) !important;
+    border: 1px solid var(--border-hairline) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    margin-top: 0.5rem;
+}
 
-        div[data-testid="stExpander"] summary:hover {
-            background-color: var(--bg-subtle) !important;
-        }
+div[data-testid="stExpander"] summary {
+    font-weight: 600 !important;
+    color: var(--ink-primary) !important;
+    padding: 0.75rem 1rem !important;
+}
 
-        /* Tablas y DataFrames */
-        div[data-testid="stDataFrame"] {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-radius: var(--radius-md);
-            padding: 0.25rem;
-            box-shadow: var(--shadow-card);
-        }
+div[data-testid="stExpander"] summary:hover {
+    background-color: var(--bg-subtle) !important;
+}
 
-        /* Métricas nativas de respaldo */
-        div[data-testid="stMetric"] {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-radius: var(--radius-md);
-            padding: 0.9rem 1.1rem;
-            box-shadow: var(--shadow-card);
-        }
+/* Tablas y DataFrames */
+div[data-testid="stDataFrame"] {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 0.25rem;
+    box-shadow: var(--shadow-card);
+}
 
-        div[data-testid="stMetricValue"] {
-            font-family: 'Plus Jakarta Sans', sans-serif !important;
-            font-variant-numeric: tabular-nums;
-            color: var(--ink-primary) !important;
-        }
+/* Métricas nativas de respaldo */
+div[data-testid="stMetric"] {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.1rem;
+    box-shadow: var(--shadow-card);
+}
 
-        hr {
-            border-color: var(--border-hairline) !important;
-            margin: 1.35rem 0 !important;
-        }
+div[data-testid="stMetricValue"] {
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary) !important;
+}
 
-        /* Componentes HTML personalizados */
-        .explora-topbar {
-            display: flex;
-            flex-direction: column;
-            gap: 0.2rem;
-            padding-bottom: 0.25rem;
-        }
+hr {
+    border-color: var(--border-hairline) !important;
+    margin: 1.35rem 0 !important;
+}
 
-        .explora-kicker {
-            font-size: 0.74rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.09em;
-            color: var(--brand-accent);
-        }
+/* Componentes HTML personalizados */
+.explora-topbar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding-bottom: 0.25rem;
+}
 
-        .explora-title {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 1.72rem;
-            font-weight: 800;
-            color: var(--ink-primary);
-            line-height: 1.18;
-            margin: 0;
-        }
+.explora-kicker {
+    display: inline-block;
+    width: fit-content;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #A84A24 !important;
+    background-color: #F4E6DD;
+    border: 1px solid #E8CDBE;
+    padding: 0.22rem 0.65rem;
+    border-radius: 6px;
+}
 
-        .explora-subtitle {
-            font-size: 0.88rem;
-            color: var(--ink-secondary);
-            margin: 0;
-        }
+.explora-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.72rem;
+    font-weight: 800;
+    color: var(--ink-primary);
+    line-height: 1.2;
+    margin: 0.15rem 0 0 0;
+}
 
-        .kpi-card {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-top: 3px solid var(--accent-color, #1E4D5C);
-            border-radius: var(--radius-md);
-            padding: 1rem 1.15rem;
-            box-shadow: var(--shadow-card);
-            height: 100%;
-        }
+.explora-subtitle {
+    font-size: 0.88rem;
+    color: var(--ink-secondary);
+    margin: 0;
+}
 
-        .kpi-label {
-            font-size: 0.76rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--ink-secondary);
-            margin-bottom: 0.4rem;
-        }
+.kpi-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-top: 3px solid var(--accent-color, #1E4D5C);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.15rem;
+    box-shadow: var(--shadow-card);
+    height: 100%;
+}
 
-        .kpi-value {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 1.65rem;
-            font-weight: 800;
-            font-variant-numeric: tabular-nums;
-            color: var(--ink-primary);
-            line-height: 1.15;
-            margin-bottom: 0.3rem;
-        }
+.kpi-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-secondary);
+    margin-bottom: 0.4rem;
+}
 
-        .kpi-sub {
-            font-size: 0.79rem;
-            color: var(--ink-muted);
-            font-weight: 500;
-        }
+.kpi-value {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+    line-height: 1.15;
+    margin-bottom: 0.3rem;
+}
 
-        .section-header {
-            margin: 0.35rem 0 0.85rem 0;
-        }
+.kpi-sub {
+    font-size: 0.79rem;
+    color: var(--ink-muted);
+    font-weight: 500;
+}
 
-        .section-header-title {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 1.12rem;
-            font-weight: 700;
-            color: var(--ink-primary);
-            margin: 0;
-        }
+.section-header {
+    margin: 0.35rem 0 0.85rem 0;
+}
 
-        .section-header-desc {
-            font-size: 0.83rem;
-            color: var(--ink-secondary);
-            margin: 0.15rem 0 0 0;
-        }
+.section-header-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    margin: 0;
+}
 
-        .surface-panel {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-radius: var(--radius-md);
-            padding: 1.15rem 1.25rem;
-            box-shadow: var(--shadow-card);
-            margin-bottom: 0.85rem;
-        }
+.section-header-desc {
+    font-size: 0.83rem;
+    color: var(--ink-secondary);
+    margin: 0.15rem 0 0 0;
+}
 
-        .stage-card {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-left: 4px solid var(--stage-color, #1E4D5C);
-            border-radius: var(--radius-md);
-            padding: 0.95rem 1.1rem;
-            box-shadow: var(--shadow-card);
-            height: 100%;
-        }
+.surface-panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 1.15rem 1.25rem;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 0.85rem;
+}
 
-        .stage-badge {
-            display: inline-block;
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            padding: 0.16rem 0.5rem;
-            border-radius: 999px;
-            background-color: var(--bg-subtle);
-            color: var(--ink-secondary);
-            margin-bottom: 0.45rem;
-        }
+.stage-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-left: 4px solid var(--stage-color, #1E4D5C);
+    border-radius: var(--radius-md);
+    padding: 0.95rem 1.1rem;
+    box-shadow: var(--shadow-card);
+    height: 100%;
+}
 
-        .stage-title {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 0.98rem;
-            font-weight: 700;
-            color: var(--ink-primary);
-            margin-bottom: 0.2rem;
-        }
+.stage-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+    background-color: var(--bg-subtle);
+    color: var(--ink-secondary);
+    margin-bottom: 0.45rem;
+}
 
-        .stage-meta {
-            font-size: 0.8rem;
-            color: var(--ink-secondary);
-        }
+.stage-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    margin-bottom: 0.2rem;
+}
 
-        .progress-row {
-            margin-bottom: 0.85rem;
-        }
+.stage-meta {
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+}
 
-        .progress-row-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            font-size: 0.84rem;
-            margin-bottom: 0.3rem;
-        }
+.progress-row {
+    margin-bottom: 0.9rem;
+}
 
-        .progress-track {
-            width: 100%;
-            height: 8px;
-            background-color: #ECE8DF;
-            border-radius: 999px;
-            overflow: hidden;
-        }
+.progress-row:last-child {
+    margin-bottom: 0;
+}
 
-        .progress-fill {
-            height: 100%;
-            border-radius: 999px;
-            transition: width 0.3s ease;
-        }
+.progress-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.84rem;
+    margin-bottom: 0.32rem;
+}
 
-        .alert-item {
-            padding: 0.65rem 0.85rem;
-            border-radius: var(--radius-sm);
-            border-left: 3px solid var(--alert-color, #1E4D5C);
-            background-color: var(--alert-bg, #F4F1EA);
-            margin-bottom: 0.55rem;
-            font-size: 0.83rem;
-            line-height: 1.4;
-        }
+.progress-track {
+    width: 100%;
+    height: 8px;
+    background-color: #ECE8DF;
+    border-radius: 999px;
+    overflow: hidden;
+}
 
-        .login-brand-box {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-hairline);
-            border-top: 4px solid var(--brand-primary);
-            border-radius: var(--radius-lg);
-            padding: 1.6rem 1.75rem 1.2rem 1.75rem;
-            box-shadow: 0 8px 24px rgba(24, 39, 44, 0.06);
-            margin-bottom: 0.75rem;
-        }
-        </style>
-        """,
+.progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.alert-item {
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--alert-color, #1E4D5C);
+    background-color: var(--alert-bg, #F4F1EA);
+    margin-bottom: 0.55rem;
+    font-size: 0.83rem;
+    line-height: 1.4;
+}
+
+.login-brand-box {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-top: 4px solid var(--brand-primary);
+    border-radius: var(--radius-lg);
+    padding: 1.6rem 1.75rem 1.2rem 1.75rem;
+    box-shadow: 0 8px 24px rgba(24, 39, 44, 0.06);
+    margin-bottom: 0.75rem;
+}
+</style>
+""",
         unsafe_allow_html=True,
     )
 
 
 def render_kpi_card(titulo, valor, subtexto="", acento="#1E4D5C"):
-    st.markdown(
-        f"""
-        <div class="kpi-card" style="--accent-color: {acento};">
-            <div class="kpi-label">{titulo}</div>
-            <div class="kpi-value">{valor}</div>
-            <div class="kpi-sub">{subtexto}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    html = (
+        f'<div class="kpi-card" style="--accent-color: {acento};">'
+        f'<div class="kpi-label">{titulo}</div>'
+        f'<div class="kpi-value">{valor}</div>'
+        f'<div class="kpi-sub">{subtexto}</div>'
+        f'</div>'
     )
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def render_section_header(titulo, descripcion=""):
     desc_html = f'<p class="section-header-desc">{descripcion}</p>' if descripcion else ""
-    st.markdown(
-        f"""
-        <div class="section-header">
-            <h3 class="section-header-title">{titulo}</h3>
-            {desc_html}
-        </div>
-        """,
-        unsafe_allow_html=True,
+    html = (
+        f'<div class="section-header">'
+        f'<h3 class="section-header-title">{titulo}</h3>'
+        f'{desc_html}'
+        f'</div>'
     )
+    st.markdown(html, unsafe_allow_html=True)
 
 
 inyectar_sistema_diseno()
@@ -464,15 +479,13 @@ def verificar_acceso():
     _, col_center, _ = st.columns([1.2, 1.4, 1.2])
     with col_center:
         st.markdown(
-            """
-            <div class="login-brand-box">
-                <div class="explora-kicker">Centro de Estimulación Temprana</div>
-                <h2 style="margin: 0.25rem 0 0.35rem 0; font-size: 1.55rem;">SIGAE · Explora</h2>
-                <p style="margin: 0; font-size: 0.86rem; color: #5A676E;">
-                    Sistema Integral de Gestión Académica, Financiera y de Personal
-                </p>
-            </div>
-            """,
+            '<div class="login-brand-box">'
+            '<span class="explora-kicker">Centro de Estimulación Temprana</span>'
+            '<h2 style="margin: 0.45rem 0 0.35rem 0; font-size: 1.55rem;">SIGAE · Explora</h2>'
+            '<p style="margin: 0; font-size: 0.86rem; color: #5A676E;">'
+            'Sistema Integral de Gestión Académica, Financiera y de Personal'
+            '</p>'
+            '</div>',
             unsafe_allow_html=True,
         )
 
@@ -499,17 +512,15 @@ verificar_acceso()
 
 with st.sidebar:
     st.markdown(
-        """
-        <div style="padding: 0.25rem 0 0.75rem 0;">
-            <div class="explora-kicker">Plataforma Institucional</div>
-            <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.25rem; font-weight: 800; color: #1C2529; margin-top: 0.15rem;">
-                C.E.T. Explora
-            </div>
-            <div style="font-size: 0.8rem; color: #5A676E; margin-top: 0.2rem; line-height: 1.4;">
-                Control Académico, Caja, Catálogo y Planilla
-            </div>
-        </div>
-        """,
+        '<div style="padding: 0.25rem 0 0.75rem 0;">'
+        '<span class="explora-kicker">Plataforma Institucional</span>'
+        '<div style="font-family: \'Plus Jakarta Sans\', sans-serif; font-size: 1.25rem; font-weight: 800; color: #1C2529; margin-top: 0.45rem;">'
+        'C.E.T. Explora'
+        '</div>'
+        '<div style="font-size: 0.8rem; color: #5A676E; margin-top: 0.2rem; line-height: 1.4;">'
+        'Control Académico, Caja, Catálogo y Planilla'
+        '</div>'
+        '</div>',
         unsafe_allow_html=True,
     )
     st.divider()
@@ -1469,13 +1480,11 @@ def obtener_datos_sistema():
 head_left, head_right = st.columns([5.2, 1.2])
 with head_left:
     st.markdown(
-        """
-        <div class="explora-topbar">
-            <span class="explora-kicker">Centro de Estimulación Temprana Explora · Chimbote</span>
-            <h1 class="explora-title">SIGAE — Gestión Académica y Administrativa</h1>
-            <p class="explora-subtitle">Control consolidado de matrículas, cobranzas, secciones pedagógicas y planilla</p>
-        </div>
-        """,
+        '<div class="explora-topbar">'
+        '<span class="explora-kicker">Centro de Estimulación Temprana Explora · Chimbote</span>'
+        '<h1 class="explora-title">SIGAE — Gestión Académica y Administrativa</h1>'
+        '<p class="explora-subtitle">Control consolidado de matrículas, cobranzas, secciones pedagógicas y planilla</p>'
+        '</div>',
         unsafe_allow_html=True,
     )
 with head_right:
@@ -1636,19 +1645,17 @@ def render_tab0():
             rango_lbl = f" · {info_base.iloc[0]['RANGO_EDAD']}" if not info_base.empty else ""
 
             html_barras.append(
-                f"""
-                <div class="progress-row">
-                    <div class="progress-row-top">
-                        <span><strong>{prog_nom}</strong><span style="color:#849198; font-size:0.78rem;">{rango_lbl}</span></span>
-                        <span style="font-variant-numeric: tabular-nums; color:#5A676E;">
-                            <strong style="color:#1C2529;">{cant_p}</strong> niño(s) · {secs_p} sección(es) ({pct_p}%)
-                        </span>
-                    </div>
-                    <div class="progress-track">
-                        <div class="progress-fill" style="width: {pct_p}%; background-color: {color_bar};"></div>
-                    </div>
-                </div>
-                """
+                f'<div class="progress-row">'
+                f'<div class="progress-row-top">'
+                f'<span><strong>{prog_nom}</strong><span style="color:#849198; font-size:0.78rem;">{rango_lbl}</span></span>'
+                f'<span style="font-variant-numeric: tabular-nums; color:#5A676E;">'
+                f'<strong style="color:#1C2529;">{cant_p}</strong> niño(s) · {secs_p} sección(es) ({pct_p}%)'
+                f'</span>'
+                f'</div>'
+                f'<div class="progress-track">'
+                f'<div class="progress-fill" style="width: {pct_p}%; background-color: {color_bar};"></div>'
+                f'</div>'
+                f'</div>'
             )
         html_barras.append("</div>")
         st.markdown("".join(html_barras), unsafe_allow_html=True)
@@ -1671,19 +1678,17 @@ def render_tab0():
             cant_f = int((df_maestro["ESTADO_FINANCIERO"] == est_lbl).sum()) if not df_maestro.empty else 0
             pct_f = round((cant_f / total_reg_fin) * 100) if not df_maestro.empty else 0
             html_fin.append(
-                f"""
-                <div class="progress-row">
-                    <div class="progress-row-top">
-                        <span style="font-weight: 600; color: #1C2529;">{est_lbl}</span>
-                        <span style="font-variant-numeric: tabular-nums; color: #5A676E;">
-                            <strong style="color:#1C2529;">{cant_f}</strong> ({pct_f}%)
-                        </span>
-                    </div>
-                    <div class="progress-track">
-                        <div class="progress-fill" style="width: {pct_f}%; background-color: {est_col};"></div>
-                    </div>
-                </div>
-                """
+                f'<div class="progress-row">'
+                f'<div class="progress-row-top">'
+                f'<span style="font-weight: 600; color: #1C2529;">{est_lbl}</span>'
+                f'<span style="font-variant-numeric: tabular-nums; color: #5A676E;">'
+                f'<strong style="color:#1C2529;">{cant_f}</strong> ({pct_f}%)'
+                f'</span>'
+                f'</div>'
+                f'<div class="progress-track">'
+                f'<div class="progress-fill" style="width: {pct_f}%; background-color: {est_col};"></div>'
+                f'</div>'
+                f'</div>'
             )
         html_fin.append("</div>")
         st.markdown("".join(html_fin), unsafe_allow_html=True)
@@ -1736,12 +1741,10 @@ def render_tab0():
             ].sort_values("SALDO_VENCIDO", ascending=False)
             for _, m_row in morosos.head(4).iterrows():
                 alertas_html.append(
-                    f"""
-                    <div class="alert-item" style="--alert-color: #B43C3C; --alert-bg: #FEF2F2;">
-                        <strong>Saldo vencido · S/ {float(m_row['SALDO_VENCIDO']):,.2f}</strong><br>
-                        {m_row['APELLIDOS_MENOR']}, {m_row['NOMBRES_MENOR']} ({m_row['PROGRAMA']} - {m_row['SECCION']})
-                    </div>
-                    """
+                    f'<div class="alert-item" style="--alert-color: #B43C3C; --alert-bg: #FEF2F2;">'
+                    f'<strong>Saldo vencido · S/ {float(m_row["SALDO_VENCIDO"]):,.2f}</strong><br>'
+                    f'{m_row["APELLIDOS_MENOR"]}, {m_row["NOMBRES_MENOR"]} ({m_row["PROGRAMA"]} - {m_row["SECCION"]})'
+                    f'</div>'
                 )
 
         if not df_laboral.empty:
@@ -1750,12 +1753,10 @@ def render_tab0():
                 if f_sal is not None and 0 <= (f_sal - hoy).days <= 30:
                     dias_rest = (f_sal - hoy).days
                     alertas_html.append(
-                        f"""
-                        <div class="alert-item" style="--alert-color: #A16207; --alert-bg: #FEFCE8;">
-                            <strong>Contrato por vencer en {dias_rest} día(s)</strong><br>
-                            {l_row['APELLIDOS']}, {l_row['NOMBRES']} · {l_row.get('CARGO', '')} (Vence: {f_sal.strftime('%d/%m/%Y')})
-                        </div>
-                        """
+                        f'<div class="alert-item" style="--alert-color: #A16207; --alert-bg: #FEFCE8;">'
+                        f'<strong>Contrato por vencer en {dias_rest} día(s)</strong><br>'
+                        f'{l_row["APELLIDOS"]}, {l_row["NOMBRES"]} · {l_row.get("CARGO", "")} (Vence: {f_sal.strftime("%d/%m/%Y")})'
+                        f'</div>'
                     )
 
         if not df_catalogo.empty:
@@ -1765,24 +1766,20 @@ def render_tab0():
             ]
             for _, s_row in sin_doc.head(3).iterrows():
                 alertas_html.append(
-                    f"""
-                    <div class="alert-item" style="--alert-color: #2B5B84; --alert-bg: #EFF6FF;">
-                        <strong>Sección sin docente asignado</strong><br>
-                        {s_row['PROGRAMA']} — Sección {s_row['SECCION']} ({s_row['TURNO']} · {s_row['DIAS']})
-                    </div>
-                    """
+                    f'<div class="alert-item" style="--alert-color: #2B5B84; --alert-bg: #EFF6FF;">'
+                    f'<strong>Sección sin docente asignado</strong><br>'
+                    f'{s_row["PROGRAMA"]} — Sección {s_row["SECCION"]} ({s_row["TURNO"]} · {s_row["DIAS"]})'
+                    f'</div>'
                 )
 
         if alertas_html:
             st.markdown("".join(alertas_html), unsafe_allow_html=True)
         else:
             st.markdown(
-                """
-                <div class="alert-item" style="--alert-color: #2E6F56; --alert-bg: #ECFDF5;">
-                    <strong>Operación al día</strong><br>
-                    No se registran saldos vencidos, contratos próximos a vencer ni secciones sin docente.
-                </div>
-                """,
+                '<div class="alert-item" style="--alert-color: #2E6F56; --alert-bg: #ECFDF5;">'
+                '<strong>Operación al día</strong><br>'
+                'No se registran saldos vencidos, contratos próximos a vencer ni secciones sin docente.'
+                '</div>',
                 unsafe_allow_html=True,
             )
 
@@ -3066,13 +3063,11 @@ def render_tab5():
     for col_c, badge_t, title_t, meta_t, color_t in etapas_cards:
         with col_c:
             st.markdown(
-                f"""
-                <div class="stage-card" style="--stage-color: {color_t};">
-                    <span class="stage-badge">{badge_t}</span>
-                    <div class="stage-title">{title_t}</div>
-                    <div class="stage-meta">{meta_t}</div>
-                </div>
-                """,
+                f'<div class="stage-card" style="--stage-color: {color_t};">'
+                f'<span class="stage-badge">{badge_t}</span>'
+                f'<div class="stage-title">{title_t}</div>'
+                f'<div class="stage-meta">{meta_t}</div>'
+                f'</div>',
                 unsafe_allow_html=True,
             )
 
