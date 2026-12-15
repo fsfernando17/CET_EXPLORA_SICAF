@@ -7,7 +7,7 @@ import streamlit as st
 from streamlit_gsheets import GSheetsConnection
 
 st.set_page_config(
-    page_title="SIGAE · C.E.T. Explora",
+    page_title="SIGAF · C.E.T. Explora",
     page_icon="🧸",
     layout="wide",
     initial_sidebar_state="expanded",
