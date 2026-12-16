@@ -649,7 +649,8 @@ MODALIDADES_PROGRAMA_OPCIONES = [
 DIAS_SEMANA_OPCIONES = ["LU", "MA", "MI", "JU", "VI", "SA", "DO"]
 
 # Esquema exacto de las hojas en Google Sheets (BD_SICAF_EXPLORA / BASE DE DATOS EXPLORA)
-# Alineado exactamente con las columnas A..Q de la hoja ALUMNOS (incluyendo MODALIDAD en Col K y SECCION en Col L)
+# Alineado exactamente con las columnas A..S de la hoja ALUMNOS (incluyendo MODALIDAD en Col K,
+# SECCION en Col L, FECHA INGRESO en Col R y MESES PAUSADOS en Col S) + preservación dinámica de columnas extra
 ALUMNOS_ROW1_GROUPS = [
     "DATOS DEL APODERADO", "", "", "",
     "DATOS DEL MENOR", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
@@ -1120,28 +1121,36 @@ def construir_malla_y_programas_consolidados(df_catalogo):
 def _mapear_headers_fila_alumnos(raw_headers):
     """
     Mapea los encabezados reales de la fila 2 de ALUMNOS (sin importar el orden o si
-    existen columnas como MODALIDAD antes de SECCION) a los nombres internos del sistema.
+    existen columnas como MODALIDAD antes de SECCION o columnas adicionales al final)
+    a los nombres internos del sistema, conservando también cualquier columna nueva.
     """
     conteo_duplicados = {"DNI": 0, "APELLIDOS": 0, "NOMBRES": 0}
     aliases_unicos = {
         "CELULAR": "CELULAR_APODERADO",
         "CELULAR APODERADO": "CELULAR_APODERADO",
         "CELULAR DEL APODERADO": "CELULAR_APODERADO",
+        "TELEFONO": "CELULAR_APODERADO",
+        "TELEFONO APODERADO": "CELULAR_APODERADO",
         "FECHA DE NACIMIENTO": "FECHA_NACIMIENTO",
         "FECHA NACIMIENTO": "FECHA_NACIMIENTO",
         "EDAD": "EDAD",
         "PROGRAMA": "PROGRAMA",
         "MODALIDAD": "MODALIDAD",
+        "MOD": "MODALIDAD",
+        "MOD.": "MODALIDAD",
         "MODALIDAD PROGRAMA": "MODALIDAD",
+        "MODALIDAD DEL PROGRAMA": "MODALIDAD",
         "MODALIDAD DE ASISTENCIA": "MODALIDAD",
         "SECCION": "SECCION",
         "FECHA INGRESO": "FECHA_INGRESO",
         "FECHA DE INGRESO": "FECHA_INGRESO",
         "ESTADO ACADEMICO": "ESTADO_ACADEMICO",
+        "ESTADO DEL ALUMNO": "ESTADO_ACADEMICO",
         "FRECUENCIA PAGO": "FRECUENCIA_PAGO",
         "FRECUENCIA DE PAGO": "FRECUENCIA_PAGO",
         "CUOTA PACTADA": "CUOTA_PACTADA",
         "CUOTAS A PAGAR": "CUOTAS_A_PAGAR",
+        "MESES PACTADOS": "CUOTAS_A_PAGAR",
         "FECHA PRIMER PAGO": "FECHA_PRIMER_PAGO",
         "FECHA DE PRIMER PAGO": "FECHA_PRIMER_PAGO",
         "MESES PAUSADOS": "MESES_PAUSADOS",
@@ -1150,7 +1159,9 @@ def _mapear_headers_fila_alumnos(raw_headers):
     }
 
     cols_mapeadas = []
+    vistas_extra = set()
     for idx_col, h_raw in enumerate(raw_headers):
+        h_clean = str(h_raw or "").strip().upper()
         h_norm = normalizar_texto(h_raw)
         if h_norm in ("DNI", "DNI APODERADO", "DNI DEL APODERADO", "DNI MENOR", "DNI DEL MENOR"):
             if "MENOR" in h_norm:
@@ -1178,6 +1189,12 @@ def _mapear_headers_fila_alumnos(raw_headers):
                 cols_mapeadas.append("NOMBRES_APODERADO" if conteo_duplicados["NOMBRES"] == 1 else "NOMBRES_MENOR")
         elif h_norm in aliases_unicos:
             cols_mapeadas.append(aliases_unicos[h_norm])
+        elif h_norm and not h_norm.startswith("UNNAMED") and h_norm not in ("NAN", "NONE", "NULL"):
+            col_extra_nom = h_clean if h_clean not in ALUMNOS_COLS_INTERNAS else f"{h_clean}_EXTRA"
+            if col_extra_nom in vistas_extra:
+                col_extra_nom = f"{col_extra_nom}_{idx_col + 1}"
+            vistas_extra.add(col_extra_nom)
+            cols_mapeadas.append(col_extra_nom)
         else:
             cols_mapeadas.append(f"_UNMAPPED_{idx_col}_{h_norm}")
     return cols_mapeadas
@@ -1185,7 +1202,9 @@ def _mapear_headers_fila_alumnos(raw_headers):
 
 def _normalizar_df_alumnos_raw(raw):
     if raw is None or raw.empty:
-        return pd.DataFrame(columns=ALUMNOS_COLS_INTERNAS)
+        df_empty = pd.DataFrame(columns=ALUMNOS_COLS_INTERNAS)
+        df_empty.attrs["_extra_cols"] = []
+        return df_empty
 
     cols_str = [normalizar_texto(c) for c in raw.columns]
     row0_str = [normalizar_texto(v) for v in raw.iloc[0].tolist()] if len(raw) > 0 else []
@@ -1209,6 +1228,7 @@ def _normalizar_df_alumnos_raw(raw):
         "PROGRAMA" in cols_detectadas and ("SECCION" in cols_detectadas or "DNI_MENOR" in cols_detectadas)
     )
 
+    extra_cols_detectadas = []
     if tiene_match_por_nombre:
         df_datos.columns = cols_detectadas
         df_res = pd.DataFrame(index=df_datos.index)
@@ -1221,12 +1241,29 @@ def _normalizar_df_alumnos_raw(raw):
                     df_res[col_int] = col_obj
             else:
                 df_res[col_int] = ""
+
+        # Preservar cualquier columna adicional/nueva agregada en Google Sheets
+        for col_det in cols_detectadas:
+            if (
+                col_det not in ALUMNOS_COLS_INTERNAS
+                and not str(col_det).startswith("_UNMAPPED_")
+                and col_det not in df_res.columns
+            ):
+                col_obj = df_datos[col_det]
+                df_res[col_det] = col_obj.iloc[:, 0] if isinstance(col_obj, pd.DataFrame) else col_obj
+                extra_cols_detectadas.append(col_det)
     else:
         while df_datos.shape[1] < len(ALUMNOS_COLS_INTERNAS):
             df_datos[f"_EXTRA_{df_datos.shape[1]}"] = ""
+        df_extra_tail = df_datos.iloc[:, len(ALUMNOS_COLS_INTERNAS):].copy()
         df_datos = df_datos.iloc[:, : len(ALUMNOS_COLS_INTERNAS)].copy()
         df_datos.columns = ALUMNOS_COLS_INTERNAS
         df_res = df_datos
+        for idx_ex, c_ex in enumerate(df_extra_tail.columns):
+            h_ex = str(c_ex or "").strip().upper()
+            if h_ex and not normalizar_texto(h_ex).startswith("UNNAMED"):
+                df_res[h_ex] = df_extra_tail[c_ex].values
+                extra_cols_detectadas.append(h_ex)
 
     df_res = df_res.dropna(how="all").reset_index(drop=True)
     if not df_res.empty:
@@ -1243,15 +1280,19 @@ def _normalizar_df_alumnos_raw(raw):
             )
             mascara_valida = mascara_valida | (val_s != "")
         df_res = df_res[mascara_valida].reset_index(drop=True)
+    df_res.attrs["_extra_cols"] = extra_cols_detectadas
     return df_res
 
 
 def _normalizar_df_estandar_raw(df, columnas_esperadas):
     if df is None or df.empty:
-        return pd.DataFrame(columns=columnas_esperadas)
+        df_empty = pd.DataFrame(columns=columnas_esperadas)
+        df_empty.attrs["_extra_cols"] = []
+        return df_empty
     df = df.dropna(how="all").copy()
     mapa_clean = {str(c).strip(): c for c in df.columns}
     mapa_norm = {normalizar_texto(c): c for c in df.columns}
+    norm_esperadas = {normalizar_texto(c) for c in columnas_esperadas}
     df_res = pd.DataFrame(index=df.index)
     for col_esp in columnas_esperadas:
         key_clean = col_esp.strip()
@@ -1264,7 +1305,24 @@ def _normalizar_df_estandar_raw(df, columnas_esperadas):
             df_res[col_esp] = df[mapa_norm[key_norm]]
         else:
             df_res[col_esp] = ""
-    return df_res.reset_index(drop=True)
+
+    extra_cols = []
+    for c_orig in df.columns:
+        c_str = str(c_orig or "").strip()
+        c_n = normalizar_texto(c_str)
+        if (
+            c_str
+            and c_n not in norm_esperadas
+            and not c_n.startswith("UNNAMED")
+            and c_n not in ("NAN", "NONE", "NULL")
+            and c_str not in df_res.columns
+        ):
+            df_res[c_str] = df[c_orig]
+            extra_cols.append(c_str)
+
+    df_res = df_res.reset_index(drop=True)
+    df_res.attrs["_extra_cols"] = extra_cols
+    return df_res
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -1305,8 +1363,20 @@ def _cargar_hojas_gsheets_cacheadas():
 
 
 def guardar_hoja_estandar_gsheets(nombre_hoja, df_datos, columnas_esperadas):
+    extra_cols = [
+        c for c in df_datos.columns
+        if c not in columnas_esperadas and not str(c).startswith("_")
+    ]
+    if not extra_cols and "_sheets_mem" in st.session_state and nombre_hoja in st.session_state["_sheets_mem"]:
+        df_prev_mem = st.session_state["_sheets_mem"][nombre_hoja]
+        extra_cols = [
+            c for c in df_prev_mem.columns
+            if c not in columnas_esperadas and not str(c).startswith("_")
+        ]
+
+    cols_finales = list(columnas_esperadas) + extra_cols
     df_out = pd.DataFrame(index=df_datos.index)
-    for col in columnas_esperadas:
+    for col in cols_finales:
         if col in df_datos.columns:
             serie = df_datos[col].copy()
             if pd.api.types.is_numeric_dtype(serie):
@@ -1317,6 +1387,18 @@ def guardar_hoja_estandar_gsheets(nombre_hoja, df_datos, columnas_esperadas):
                     .astype(str)
                     .replace({"None": "", "nan": "", "NaN": "", "NaT": ""})
                 )
+        elif (
+            "_sheets_mem" in st.session_state
+            and nombre_hoja in st.session_state["_sheets_mem"]
+            and col in st.session_state["_sheets_mem"][nombre_hoja].columns
+        ):
+            df_out[col] = (
+                st.session_state["_sheets_mem"][nombre_hoja][col]
+                .reindex(df_datos.index)
+                .fillna("")
+                .astype(str)
+                .replace({"None": "", "nan": "", "NaN": "", "NaT": ""})
+            )
         else:
             df_out[col] = ""
     conn.update(worksheet=nombre_hoja, data=df_out)
@@ -1327,8 +1409,20 @@ def guardar_hoja_estandar_gsheets(nombre_hoja, df_datos, columnas_esperadas):
 
 
 def guardar_alumnos_gsheets(df_alumnos):
-    df_out = pd.DataFrame(columns=ALUMNOS_COLS_INTERNAS)
-    for col in ALUMNOS_COLS_INTERNAS:
+    extra_cols = [
+        c for c in df_alumnos.columns
+        if c not in ALUMNOS_COLS_INTERNAS and not str(c).startswith("_")
+    ]
+    if not extra_cols and "_sheets_mem" in st.session_state and "ALUMNOS" in st.session_state["_sheets_mem"]:
+        df_prev_alu = st.session_state["_sheets_mem"]["ALUMNOS"]
+        extra_cols = [
+            c for c in df_prev_alu.columns
+            if c not in ALUMNOS_COLS_INTERNAS and not str(c).startswith("_")
+        ]
+
+    cols_export = list(ALUMNOS_COLS_INTERNAS) + extra_cols
+    df_out = pd.DataFrame(index=df_alumnos.index, columns=cols_export)
+    for col in cols_export:
         if col in df_alumnos.columns:
             serie = df_alumnos[col]
             if pd.api.types.is_numeric_dtype(serie):
@@ -1339,11 +1433,25 @@ def guardar_alumnos_gsheets(df_alumnos):
                     .astype(str)
                     .replace({"None": "", "nan": "", "NaN": "", "NaT": ""})
                 )
+        elif (
+            "_sheets_mem" in st.session_state
+            and "ALUMNOS" in st.session_state["_sheets_mem"]
+            and col in st.session_state["_sheets_mem"]["ALUMNOS"].columns
+        ):
+            df_out[col] = (
+                st.session_state["_sheets_mem"]["ALUMNOS"][col]
+                .reindex(df_alumnos.index)
+                .fillna("")
+                .astype(str)
+                .replace({"None": "", "nan": "", "NaN": "", "NaT": ""})
+            )
         else:
             df_out[col] = ""
 
-    filas_sheet = [ALUMNOS_ROW2_HEADERS] + df_out.values.tolist()
-    df_final_sheet = pd.DataFrame(filas_sheet, columns=ALUMNOS_ROW1_GROUPS)
+    row2_headers_out = list(ALUMNOS_ROW2_HEADERS) + extra_cols
+    row1_groups_out = list(ALUMNOS_ROW1_GROUPS) + ([""] * len(extra_cols))
+    filas_sheet = [row2_headers_out] + df_out.values.tolist()
+    df_final_sheet = pd.DataFrame(filas_sheet, columns=row1_groups_out)
     conn.update(worksheet="ALUMNOS", data=df_final_sheet)
     if "_sheets_mem" in st.session_state:
         st.session_state["_sheets_mem"]["ALUMNOS"] = _normalizar_df_alumnos_raw(df_final_sheet)
@@ -2795,7 +2903,7 @@ def render_tab1():
                 + (df_alumnos["MODALIDAD"].dropna().tolist() if not df_alumnos.empty else [])
             ))
             opciones_mod_mat = [m for m in opciones_mod_mat if str(m).strip()]
-            m_modalidad = m_top3.selectbox("3. Modalidad", opciones_mod_mat, key="mat_mod_sel")
+            m_modalidad = m_top3.selectbox("3. Modalidad", opciones_mod_mat, key=f"mat_mod_sel_{m_programa}_{m_seccion}")
 
             with st.form("form_nuevo_alumno", clear_on_submit=True):
                 st.markdown("**Datos del Apoderado**")
@@ -2954,7 +3062,7 @@ def render_tab1():
                     + (df_alumnos["MODALIDAD"].dropna().tolist() if not df_alumnos.empty else [])
                 ))
                 opciones_mod_ant = [m for m in opciones_mod_ant if str(m).strip()]
-                ant_modalidad = ap_p3.selectbox("3. Modalidad", opciones_mod_ant, key="ant_mod_sel")
+                ant_modalidad = ap_p3.selectbox("3. Modalidad", opciones_mod_ant, key=f"ant_mod_sel_{ant_programa}_{ant_seccion}")
 
                 with st.form("form_alumno_antiguo", clear_on_submit=False):
                     ac1, ac2, ac3, ac4 = st.columns(4)
@@ -3110,7 +3218,7 @@ def render_tab1():
                     + (df_alumnos["MODALIDAD"].dropna().tolist() if not df_alumnos.empty else [])
                 ))
                 opciones_mod_par = [m for m in opciones_mod_par if str(m).strip()]
-                par_modalidad = pp3.selectbox("3. Modalidad", opciones_mod_par, key="par_mod_sel")
+                par_modalidad = pp3.selectbox("3. Modalidad", opciones_mod_par, key=f"par_mod_sel_{par_programa}_{par_seccion}")
 
                 with st.form("form_programa_paralelo", clear_on_submit=False):
                     pc1, pc2, pc3, pc4 = st.columns(4)
@@ -3645,12 +3753,19 @@ def render_tab1():
         if busqueda:
             df_filtrado = df_filtrado[df_filtrado["_BUSQ_INDEX"].str.contains(busqueda, regex=False, na=False)]
 
+        extra_cols_alu_vis = [
+            c for c in df_alumnos.columns
+            if c not in ALUMNOS_COLS_INTERNAS
+            and not str(c).startswith("_")
+            and c in df_filtrado.columns
+            and df_filtrado[c].fillna("").astype(str).str.strip().ne("").any()
+        ]
         cols_vista = [
             "DNI_MENOR", "APELLIDOS_MENOR", "NOMBRES_MENOR", "EDAD",
             "DNI_APODERADO", "APELLIDOS_APODERADO", "NOMBRES_APODERADO", "CELULAR_APODERADO",
             "PROGRAMA", "MODALIDAD", "SECCION", "DOCENTE", "AUXILIAR",
             "ESTADO_ACADEMICO", "ESTADO_FINANCIERO",
-        ]
+        ] + extra_cols_alu_vis
         cols_vista = [c for c in cols_vista if c in df_filtrado.columns]
         st.dataframe(
             aplicar_estilo_estados(df_filtrado[cols_vista]),
@@ -4333,6 +4448,7 @@ def render_tab5():
                         with st.spinner("Guardando cambios en Google Sheets..."):
                             prog_prev_cat = str(row_cat_ed["PROGRAMA"]).strip().upper()
                             sec_prev_cat = str(row_cat_ed["SECCION"]).strip().upper()
+                            mod_prev_cat = str(row_cat_ed.get("MODALIDAD", "")).strip().upper()
 
                             doc_final = ed_docente_otro if ed_docente_otro else (
                                 "" if ed_docente_sel == "SIN ASIGNAR" else ed_docente_sel
@@ -4362,7 +4478,7 @@ def render_tab5():
 
                             if (
                                 not df_alumnos.empty
-                                and (prog_prev_cat != ed_programa or sec_prev_cat != ed_seccion)
+                                and (prog_prev_cat != ed_programa or sec_prev_cat != ed_seccion or mod_prev_cat != ed_modalidad)
                             ):
                                 mask_alu_sec = (
                                     (df_alumnos["PROGRAMA"] == prog_prev_cat)
@@ -4372,6 +4488,12 @@ def render_tab5():
                                     df_alu_sec_sync = df_alumnos.copy()
                                     df_alu_sec_sync.loc[mask_alu_sec, "PROGRAMA"] = ed_programa
                                     df_alu_sec_sync.loc[mask_alu_sec, "SECCION"] = ed_seccion
+                                    if mod_prev_cat != ed_modalidad:
+                                        mod_actual_alu = df_alu_sec_sync.loc[mask_alu_sec, "MODALIDAD"].fillna("").astype(str).str.strip().str.upper()
+                                        mask_mod_heredada = mod_actual_alu.isin(["", mod_prev_cat])
+                                        idx_mod_sync = df_alu_sec_sync.loc[mask_alu_sec].index[mask_mod_heredada]
+                                        if len(idx_mod_sync) > 0:
+                                            df_alu_sec_sync.loc[idx_mod_sync, "MODALIDAD"] = ed_modalidad
                                     guardar_alumnos_gsheets(df_alu_sec_sync)
 
                             st.session_state["t5_panel_activo"] = None
