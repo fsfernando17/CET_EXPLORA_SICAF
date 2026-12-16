@@ -652,21 +652,21 @@ DIAS_SEMANA_OPCIONES = ["LU", "MA", "MI", "JU", "VI", "SA", "DO"]
 # Alineado exactamente con las columnas A..Q de la hoja ALUMNOS (incluyendo MODALIDAD en Col K y SECCION en Col L)
 ALUMNOS_ROW1_GROUPS = [
     "DATOS DEL APODERADO", "", "", "",
-    "DATOS DEL MENOR", "", "", "", "", "", "", "", "", "", "", "", "", "",
+    "DATOS DEL MENOR", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
 ]
 ALUMNOS_ROW2_HEADERS = [
     "DNI", "APELLIDOS", "NOMBRES", "CELULAR",
     "DNI", "APELLIDOS", "NOMBRES", "FECHA DE NACIMIENTO", "EDAD",
     "PROGRAMA", "MODALIDAD", "SECCION", "ESTADO ACADEMICO",
     "FRECUENCIA PAGO", "CUOTA PACTADA", "CUOTAS A PAGAR", "FECHA PRIMER PAGO",
-    "FECHA INGRESO",
+    "FECHA INGRESO", "MESES PAUSADOS",
 ]
 ALUMNOS_COLS_INTERNAS = [
     "DNI_APODERADO", "APELLIDOS_APODERADO", "NOMBRES_APODERADO", "CELULAR_APODERADO",
     "DNI_MENOR", "APELLIDOS_MENOR", "NOMBRES_MENOR", "FECHA_NACIMIENTO", "EDAD",
     "PROGRAMA", "MODALIDAD", "SECCION", "ESTADO_ACADEMICO",
     "FRECUENCIA_PAGO", "CUOTA_PACTADA", "CUOTAS_A_PAGAR", "FECHA_PRIMER_PAGO",
-    "FECHA_INGRESO",
+    "FECHA_INGRESO", "MESES_PAUSADOS",
 ]
 
 HISTORIAL_COLS_SHEET = [
@@ -1144,6 +1144,9 @@ def _mapear_headers_fila_alumnos(raw_headers):
         "CUOTAS A PAGAR": "CUOTAS_A_PAGAR",
         "FECHA PRIMER PAGO": "FECHA_PRIMER_PAGO",
         "FECHA DE PRIMER PAGO": "FECHA_PRIMER_PAGO",
+        "MESES PAUSADOS": "MESES_PAUSADOS",
+        "MESES EN PAUSA": "MESES_PAUSADOS",
+        "MESES PAUSA": "MESES_PAUSADOS",
     }
 
     cols_mapeadas = []
@@ -1505,6 +1508,11 @@ def obtener_meses_pausa_alumno(df):
         return np.zeros(0, dtype=int)
 
     pausas_manuales = st.session_state.get("_meses_pausa_manual", {})
+    pausas_sheet = (
+        pd.to_numeric(df["MESES_PAUSADOS"], errors="coerce").fillna(0).astype(int).clip(lower=0).to_numpy()
+        if "MESES_PAUSADOS" in df.columns
+        else np.zeros(len(df), dtype=int)
+    )
     dnis = df["DNI_MENOR"].fillna("").astype(str).map(limpiar_dni)
     apes = df["APELLIDOS_MENOR"].fillna("").astype(str).map(normalizar_texto)
     noms = df["NOMBRES_MENOR"].fillna("").astype(str).map(normalizar_texto)
@@ -1521,10 +1529,10 @@ def obtener_meses_pausa_alumno(df):
         prog_i = progs.iloc[idx_pos]
         fpp_i = primer_pago_dt.iloc[idx_pos]
 
-        pausa_extra = int(pausas_manuales.get((dni_i, prog_i), 0))
+        pausa_extra = max(int(pausas_sheet[idx_pos]), int(pausas_manuales.get((dni_i, prog_i), 0)))
 
         # Saori Arlet Paredes Matos (PEND0007): se retiró a finales de septiembre y volvió
-        # a inicios de noviembre (no cursó octubre), por lo que solo adeuda noviembre (S/ 400).
+        # a inicios de noviembre (no cursó octubre), descontando 1 mes de pausa.
         es_saori = (
             dni_i == "PEND0007"
             or ("SAORI" in nom_i and ("PAREDES" in ape_i or "PEREZ" in ape_i))
@@ -1797,6 +1805,8 @@ def procesar_estado_financiero(df_alumnos, df_pagos, df_catalogo):
         pd.to_numeric(df["CUOTAS_A_PAGAR"], errors="coerce").fillna(0).astype(int) - meses_pausa_contrato
     ).clip(lower=0).astype(int)
 
+    df["MESES_PAUSA_APLICADOS"] = meses_pausa_contrato.astype(int)
+    df["CUOTAS_PACTADAS_EFECTIVAS"] = cuotas_efectivas_contrato
     df["CUOTAS_PENDIENTES"] = (cuotas_efectivas_contrato - df["CUOTAS_PAGADAS"]).clip(lower=0).astype(int)
 
     df["DEUDA_EXIGIBLE"] = df["CUOTAS_VENCIDAS"] * df["CUOTA_PACTADA"]
@@ -1860,6 +1870,11 @@ def obtener_datos_sistema(forzar_gsheets=False):
         df_alumnos["CUOTA_PACTADA"] = limpiar_moneda_serie(df_alumnos["CUOTA_PACTADA"])
         df_alumnos["CUOTAS_A_PAGAR"] = (
             pd.to_numeric(df_alumnos["CUOTAS_A_PAGAR"], errors="coerce").fillna(1).astype(int)
+        )
+        if "MESES_PAUSADOS" not in df_alumnos.columns:
+            df_alumnos["MESES_PAUSADOS"] = 0
+        df_alumnos["MESES_PAUSADOS"] = (
+            pd.to_numeric(df_alumnos["MESES_PAUSADOS"], errors="coerce").fillna(0).astype(int).clip(lower=0)
         )
         for col in [
             "APELLIDOS_APODERADO", "NOMBRES_APODERADO",
@@ -2649,7 +2664,7 @@ def render_tab1():
 
     panel_t1 = st.session_state["t1_panel_activo"]
 
-    b1, b2, b3, b4, b5 = st.columns(5)
+    b1, b2, b3, b4, b5, b6 = st.columns(6)
     if b1.button(
         "+ Matricular Alumno",
         type="primary" if panel_t1 == "matricular" else "secondary",
@@ -2669,6 +2684,15 @@ def render_tab1():
         st.rerun()
 
     if b3.button(
+        "Pausar / Retomar Alumno",
+        type="primary" if panel_t1 == "pausar" else "secondary",
+        use_container_width=True,
+        key="btn_t1_open_pausa",
+    ):
+        st.session_state["t1_panel_activo"] = None if panel_t1 == "pausar" else "pausar"
+        st.rerun()
+
+    if b4.button(
         "Ampliar Meses / Renovación",
         type="primary" if panel_t1 == "ampliar" else "secondary",
         use_container_width=True,
@@ -2677,7 +2701,7 @@ def render_tab1():
         st.session_state["t1_panel_activo"] = None if panel_t1 == "ampliar" else "ampliar"
         st.rerun()
 
-    if b4.button(
+    if b5.button(
         "Cambiar Estado Académico",
         type="primary" if panel_t1 == "estado" else "secondary",
         use_container_width=True,
@@ -2686,7 +2710,7 @@ def render_tab1():
         st.session_state["t1_panel_activo"] = None if panel_t1 == "estado" else "estado"
         st.rerun()
 
-    if b5.button(
+    if b6.button(
         "+ Nueva Sección en Catálogo",
         type="primary" if panel_t1 == "seccion" else "secondary",
         use_container_width=True,
@@ -2843,6 +2867,7 @@ def render_tab1():
                                 "CUOTA_PACTADA": float(n_cuota),
                                 "CUOTAS_A_PAGAR": int(n_cuotas_pagar),
                                 "FECHA_PRIMER_PAGO": n_primer_pago.strftime("%Y-%m-%d"),
+                                "MESES_PAUSADOS": 0,
                             }])
                             df_actualizado = pd.concat([df_alumnos, nuevo_reg], ignore_index=True)
                             guardar_alumnos_gsheets(df_actualizado)
@@ -3001,6 +3026,7 @@ def render_tab1():
                                         "CUOTA_PACTADA": float(ant_cuota),
                                         "CUOTAS_A_PAGAR": int(ant_meses),
                                         "FECHA_PRIMER_PAGO": ant_fecha_inicio.strftime("%Y-%m-%d"),
+                                        "MESES_PAUSADOS": 0,
                                     }])
                                     df_alu_upd = pd.concat([df_alu_upd, nueva_etapa_row], ignore_index=True)
                                 else:
@@ -3129,6 +3155,7 @@ def render_tab1():
                                         "CUOTA_PACTADA": float(par_cuota),
                                         "CUOTAS_A_PAGAR": int(par_meses),
                                         "FECHA_PRIMER_PAGO": par_fecha_inicio.strftime("%Y-%m-%d"),
+                                        "MESES_PAUSADOS": 0,
                                     }])
                                     df_alu_upd = pd.concat([df_alumnos, nueva_fila_par], ignore_index=True)
                                     guardar_alumnos_gsheets(df_alu_upd)
@@ -3221,11 +3248,20 @@ def render_tab1():
                 ed_fecha_ing = ep3.date_input("Fecha Ingreso", value=fing_ed_def, format="DD/MM/YYYY")
                 ed_est_acad = ep4.selectbox("Estado Académico", estados_ed_opts, index=idx_est_ed)
 
-                ef1, ef2, ef3, ef4 = st.columns(4)
+                pausas_actuales_ed = int(obtener_meses_pausa_alumno(df_alumnos.loc[[idx_ed_alu]])[0])
+                ef1, ef2, ef3, ef4, ef5 = st.columns(5)
                 ed_frecuencia = ef1.selectbox("Frecuencia Pago", frec_ed_opts, index=idx_frec_ed)
                 ed_cuota = ef2.number_input("Cuota Pactada (S/)", min_value=0.0, value=float(row_ed_alu["CUOTA_PACTADA"]), step=10.0)
-                ed_cuotas_pagar = ef3.number_input("Meses Pactados", min_value=1, value=max(1, int(row_ed_alu["CUOTAS_A_PAGAR"])), step=1)
-                ed_primer_pago = ef4.date_input("Fecha Primer Pago", value=fpp_ed_def, format="DD/MM/YYYY")
+                ed_cuotas_pagar = ef3.number_input("Meses Totales", min_value=1, value=max(1, int(row_ed_alu["CUOTAS_A_PAGAR"])), step=1)
+                ed_meses_pausados = ef4.number_input(
+                    "Meses Pausados",
+                    min_value=0,
+                    max_value=24,
+                    value=pausas_actuales_ed,
+                    step=1,
+                    help="Meses en que el alumno pausó asistencia y no se cobran (descuenta de Pactadas y Vencidas).",
+                )
+                ed_primer_pago = ef5.date_input("Fecha Primer Pago", value=fpp_ed_def, format="DD/MM/YYYY")
 
                 sincronizar_identidad = st.checkbox(
                     "Sincronizar DNI / Apellidos / Nombres del menor en PAGOS e HISTORIAL EDUCATIVO si fueron modificados",
@@ -3260,7 +3296,11 @@ def render_tab1():
                             df_alu_upd.at[idx_ed_alu, "FRECUENCIA_PAGO"] = ed_frecuencia
                             df_alu_upd.at[idx_ed_alu, "CUOTA_PACTADA"] = float(ed_cuota)
                             df_alu_upd.at[idx_ed_alu, "CUOTAS_A_PAGAR"] = int(ed_cuotas_pagar)
+                            df_alu_upd.at[idx_ed_alu, "MESES_PAUSADOS"] = int(ed_meses_pausados)
                             df_alu_upd.at[idx_ed_alu, "FECHA_PRIMER_PAGO"] = ed_primer_pago.strftime("%Y-%m-%d")
+                            pausas_dict_ed = dict(st.session_state.get("_meses_pausa_manual", {}))
+                            pausas_dict_ed[(dni_men_clean, normalizar_texto(ed_programa))] = int(ed_meses_pausados)
+                            st.session_state["_meses_pausa_manual"] = pausas_dict_ed
                             guardar_alumnos_gsheets(df_alu_upd)
 
                             if sincronizar_identidad and dni_men_prev:
@@ -3282,6 +3322,109 @@ def render_tab1():
 
                             st.session_state["t1_panel_activo"] = None
                             recargar_app(f"Matrícula actualizada: {ed_ape_men}, {ed_nom_men} ({ed_programa} - {ed_seccion}).")
+
+    elif panel_t1 == "pausar":
+        st.write("")
+        hp1, hp2 = st.columns([5, 1])
+        with hp1:
+            render_action_banner("Pausar Matrícula Temporalmente o Reincorporar Alumno")
+        with hp2:
+            if st.button("✕ Cerrar", key="close_t1_pausa", use_container_width=True):
+                st.session_state["t1_panel_activo"] = None
+                st.rerun()
+
+        if df_alumnos.empty:
+            st.info("No hay alumnos registrados todavía.")
+        else:
+            st.markdown('<div class="surface-panel">', unsafe_allow_html=True)
+            opciones_pausa = {
+                f"{r['DNI_MENOR']} - {r['APELLIDOS_MENOR']}, {r['NOMBRES_MENOR']} | {r['PROGRAMA']} ({r['SECCION']}) [{r['ESTADO_ACADEMICO']}]": idx
+                for idx, r in df_alumnos.sort_values(["APELLIDOS_MENOR", "NOMBRES_MENOR"]).iterrows()
+            }
+            sel_pausa_lbl = st.selectbox(
+                "Selecciona el Menor",
+                list(opciones_pausa.keys()),
+                key="t1_pausa_sel_alu",
+            )
+            idx_pausa = opciones_pausa[sel_pausa_lbl]
+            row_pausa = df_alumnos.loc[idx_pausa]
+            pausa_actual_alu = int(obtener_meses_pausa_alumno(df_alumnos.loc[[idx_pausa]])[0])
+            pactadas_orig_alu = int(row_pausa["CUOTAS_A_PAGAR"])
+            pactadas_efec_alu = max(0, pactadas_orig_alu - pausa_actual_alu)
+
+            st.info(
+                f"**{row_pausa['APELLIDOS_MENOR']}, {row_pausa['NOMBRES_MENOR']}** · "
+                f"Estado actual: **{row_pausa['ESTADO_ACADEMICO']}** · "
+                f"Meses totales registrados: **{pactadas_orig_alu}** · "
+                f"Meses pausados actuales: **{pausa_actual_alu}** → "
+                f"Cuotas pactadas efectivas: **{pactadas_efec_alu}**"
+            )
+
+            accion_pausa = st.radio(
+                "¿Qué acción deseas realizar?",
+                [
+                    "Pausar alumno temporalmente (marcar EN RESERVA y/o sumar meses en pausa)",
+                    "Retomar / Reincorporar alumno (volver a EN CURSO y confirmar meses pausados)",
+                ],
+                key="t1_pausa_modo",
+            )
+
+            pc_1, pc_2 = st.columns([1.2, 1.8])
+            if accion_pausa.startswith("Pausar"):
+                nuevo_est_pausa = pc_1.selectbox(
+                    "Estado durante la pausa",
+                    ["EN RESERVA", "EN CURSO"],
+                    index=0 if str(row_pausa["ESTADO_ACADEMICO"]).strip().upper() != "EN RESERVA" else 0,
+                    help="Usa 'EN RESERVA' si el niño se ausenta desde ahora; usa 'EN CURSO' si ya regresó y solo registras meses pasados que no cursó.",
+                    key="t1_pausa_est_sel",
+                )
+                nuevo_total_pausa = pc_2.number_input(
+                    "Total acumulado de meses pausados (ej. 1 si faltó 1 mes)",
+                    min_value=0,
+                    max_value=24,
+                    value=max(1, pausa_actual_alu),
+                    step=1,
+                    key="t1_pausa_num_pausar",
+                )
+                if st.button("Guardar Pausa del Alumno", type="primary", key="btn_guardar_pausa_alu"):
+                    with st.spinner("Guardando pausa en Google Sheets..."):
+                        df_alu_upd = df_alumnos.copy()
+                        df_alu_upd.at[idx_pausa, "ESTADO_ACADEMICO"] = nuevo_est_pausa
+                        df_alu_upd.at[idx_pausa, "MESES_PAUSADOS"] = int(nuevo_total_pausa)
+                        pausas_dict = dict(st.session_state.get("_meses_pausa_manual", {}))
+                        pausas_dict[(limpiar_dni(row_pausa["DNI_MENOR"]), normalizar_texto(row_pausa["PROGRAMA"]))] = int(nuevo_total_pausa)
+                        st.session_state["_meses_pausa_manual"] = pausas_dict
+                        guardar_alumnos_gsheets(df_alu_upd)
+                        st.session_state["t1_panel_activo"] = None
+                        recargar_app(
+                            f"Pausa actualizada para {row_pausa['APELLIDOS_MENOR']}, {row_pausa['NOMBRES_MENOR']}: "
+                            f"{int(nuevo_total_pausa)} mes(es) en pausa · Estado: {nuevo_est_pausa}."
+                        )
+            else:
+                pc_1.text_input("Nuevo Estado Académico", value="EN CURSO", disabled=True, key="t1_retomar_est_vis")
+                nuevo_total_retomar = pc_2.number_input(
+                    "Total de meses que estuvo pausado (no se cobrarán)",
+                    min_value=0,
+                    max_value=24,
+                    value=max(1, pausa_actual_alu),
+                    step=1,
+                    key="t1_pausa_num_retomar",
+                )
+                if st.button("Reincorporar Alumno (EN CURSO)", type="primary", key="btn_retomar_alu"):
+                    with st.spinner("Reincorporando alumno en Google Sheets..."):
+                        df_alu_upd = df_alumnos.copy()
+                        df_alu_upd.at[idx_pausa, "ESTADO_ACADEMICO"] = "EN CURSO"
+                        df_alu_upd.at[idx_pausa, "MESES_PAUSADOS"] = int(nuevo_total_retomar)
+                        pausas_dict = dict(st.session_state.get("_meses_pausa_manual", {}))
+                        pausas_dict[(limpiar_dni(row_pausa["DNI_MENOR"]), normalizar_texto(row_pausa["PROGRAMA"]))] = int(nuevo_total_retomar)
+                        st.session_state["_meses_pausa_manual"] = pausas_dict
+                        guardar_alumnos_gsheets(df_alu_upd)
+                        st.session_state["t1_panel_activo"] = None
+                        recargar_app(
+                            f"Alumno reincorporado (EN CURSO): {row_pausa['APELLIDOS_MENOR']}, {row_pausa['NOMBRES_MENOR']} "
+                            f"con {int(nuevo_total_retomar)} mes(es) pausado(s) descontado(s)."
+                        )
+            st.markdown("</div>", unsafe_allow_html=True)
 
     elif panel_t1 == "ampliar":
         st.write("")
@@ -3347,11 +3490,13 @@ def render_tab1():
                 ["EN CURSO", "POR INICIAR", "RETIRADO", "CULMINADO", "EN RESERVA"],
                 key="edit_est_val",
             )
+            idx_est_preview = opciones_alum[sel_edit]
+            pausa_prev_est = int(obtener_meses_pausa_alumno(df_alumnos.loc[[idx_est_preview]])[0])
             meses_pausa_ed = st.number_input(
                 "Meses de pausa / ausencia temporal a descontar de deuda (0 si no aplica)",
                 min_value=0,
-                max_value=12,
-                value=0,
+                max_value=24,
+                value=pausa_prev_est,
                 step=1,
                 key="edit_est_meses_pausa",
             )
@@ -3366,11 +3511,11 @@ def render_tab1():
                     idx = opciones_alum[sel_edit]
                     row_ed = df_alu_upd.loc[idx]
                     df_alu_upd.at[idx, "ESTADO_ACADEMICO"] = nuevo_estado
-                    if int(meses_pausa_ed) > 0:
-                        pausas_dict = dict(st.session_state.get("_meses_pausa_manual", {}))
-                        clave_pausa = (limpiar_dni(row_ed["DNI_MENOR"]), normalizar_texto(row_ed["PROGRAMA"]))
-                        pausas_dict[clave_pausa] = int(meses_pausa_ed)
-                        st.session_state["_meses_pausa_manual"] = pausas_dict
+                    df_alu_upd.at[idx, "MESES_PAUSADOS"] = int(meses_pausa_ed)
+                    pausas_dict = dict(st.session_state.get("_meses_pausa_manual", {}))
+                    clave_pausa = (limpiar_dni(row_ed["DNI_MENOR"]), normalizar_texto(row_ed["PROGRAMA"]))
+                    pausas_dict[clave_pausa] = int(meses_pausa_ed)
+                    st.session_state["_meses_pausa_manual"] = pausas_dict
                     guardar_alumnos_gsheets(df_alu_upd)
 
                     if nuevo_estado == "CULMINADO" and registrar_en_historial:
@@ -3632,7 +3777,7 @@ def render_tab2():
         "DNI_MENOR", "APELLIDOS_MENOR", "NOMBRES_MENOR",
         "APELLIDOS_APODERADO", "CELULAR_APODERADO",
         "PROGRAMA", "MODALIDAD", "SECCION",
-        "CUOTA_PACTADA", "CUOTAS_A_PAGAR", "CUOTAS_VENCIDAS",
+        "CUOTA_PACTADA", "CUOTAS_PACTADAS_EFECTIVAS", "MESES_PAUSA_APLICADOS", "CUOTAS_VENCIDAS",
         "CUOTAS_PAGADAS", "CUOTAS_PENDIENTES", "DEUDA_EXIGIBLE",
         "TOTAL_PAGADO", "TOTAL_DESCUENTOS", "SALDO_VENCIDO",
         "SALDO_RESTANTE_TOTAL", "ESTADO_FINANCIERO",
@@ -3654,7 +3799,8 @@ def render_tab2():
             "MODALIDAD": st.column_config.TextColumn("Modalidad"),
             "SECCION": st.column_config.TextColumn("Sección"),
             "CUOTA_PACTADA": st.column_config.TextColumn("Cuota Pactada"),
-            "CUOTAS_A_PAGAR": st.column_config.NumberColumn("Pactadas", format="%d"),
+            "CUOTAS_PACTADAS_EFECTIVAS": st.column_config.NumberColumn("Pactadas", format="%d"),
+            "MESES_PAUSA_APLICADOS": st.column_config.NumberColumn("Pausadas", format="%d"),
             "CUOTAS_VENCIDAS": st.column_config.NumberColumn("Vencidas", format="%d"),
             "CUOTAS_PAGADAS": st.column_config.NumberColumn("Pagadas", format="%d"),
             "CUOTAS_PENDIENTES": st.column_config.NumberColumn("Pendientes", format="%d"),
@@ -3709,7 +3855,10 @@ def render_tab3():
         with i1:
             render_kpi_card("Cuota Pactada", f"S/ {float(info_alum['CUOTA_PACTADA']):.2f}", info_alum["FRECUENCIA_PAGO"], "#1E4D5C")
         with i2:
-            render_kpi_card("Cuotas Cubiertas", f"{int(info_alum['CUOTAS_PAGADAS'])} / {int(info_alum['CUOTAS_A_PAGAR'])}", "Progreso del plan", "#2B5B84")
+            pausas_info_caja = int(info_alum.get("MESES_PAUSA_APLICADOS", 0))
+            pactadas_info_caja = int(info_alum.get("CUOTAS_PACTADAS_EFECTIVAS", info_alum["CUOTAS_A_PAGAR"]))
+            sub_caja_plan = f"Progreso del plan ({pausas_info_caja} mes(es) en pausa)" if pausas_info_caja > 0 else "Progreso del plan"
+            render_kpi_card("Cuotas Cubiertas", f"{int(info_alum['CUOTAS_PAGADAS'])} / {pactadas_info_caja}", sub_caja_plan, "#2B5B84")
         with i3:
             render_kpi_card("Saldo Vencido", f"S/ {float(info_alum['SALDO_VENCIDO']):.2f}", "Exigible a la fecha", "#B43C3C" if float(info_alum["SALDO_VENCIDO"]) > 0 else "#2E6F56")
         with i4:
