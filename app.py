@@ -92,57 +92,15 @@ section[data-testid="stSidebar"] .block-container {
     padding-top: 2rem !important;
 }
 
-/* Barra de navegación por pestañas (persistente en session_state) */
-div[data-testid="stRadio"] > div[role="radiogroup"] {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    gap: 0.35rem;
-    background-color: var(--bg-surface);
-    padding: 0.35rem;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-hairline);
-    box-shadow: var(--shadow-card);
-    margin-bottom: 1.25rem;
-    overflow-x: auto;
-    width: 100%;
+/* Barra de navegación por pestañas con botones táctiles (idénticos a los botones inferiores) */
+div[data-testid="stHorizontalBlock"]:has(button[kind="primary"]),
+div[data-testid="stHorizontalBlock"]:has(button[kind="secondary"]) {
+    align-items: stretch;
 }
 
-div[data-testid="stRadio"] label[data-baseweb="radio"] {
-    font-family: 'Inter', sans-serif !important;
-    font-size: 0.86rem !important;
-    font-weight: 500 !important;
-    color: var(--ink-secondary) !important;
-    background-color: transparent !important;
-    border-radius: var(--radius-sm) !important;
-    padding: 0.52rem 0.95rem !important;
-    margin: 0 !important;
-    border: none !important;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-of-type {
-    display: none !important;
-}
-
-div[data-testid="stRadio"] label[data-baseweb="radio"]:hover {
-    color: var(--ink-primary) !important;
-    background-color: var(--bg-subtle) !important;
-}
-
-div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) {
-    background-color: var(--brand-primary) !important;
-    color: #FFFFFF !important;
-    font-weight: 600 !important;
-    box-shadow: 0 1px 2px rgba(30, 77, 92, 0.22);
-}
-
-div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) p,
-div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) span,
-div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) div {
-    color: #FFFFFF !important;
+.stButton > button {
+    white-space: nowrap !important;
+    transition: all 0.15s ease !important;
 }
 
 /* Botones táctiles independientes */
@@ -674,7 +632,7 @@ PROGRAMAS_EXPLORA_DEFAULT = pd.DataFrame(
         ("EXPLORA KIDS", "1 A 2 AÑOS", "CON ACOMPAÑAMIENTO", 2, "Desarrollo psicomotor, lenguaje inicial y socialización con apoderado"),
         ("EXPLORA JUNIOR", "2 A 3 AÑOS", "CON ACOMPAÑAMIENTO", 3, "Autonomía progresiva, juego simbólico y pre-grafomotricidad con apoderado"),
         ("EXPLORA PRE KINDER", "2 A 3 AÑOS", "INDEPENDIENTE", 4, "Aprestamiento integral independiente previo a educación inicial"),
-        ("EXPLORA PRE INICIAL", "3 A 4 AÑOS", "REGULAR (LUNES A VIERNES)", 5, "Preparación integral previa a educación inicial (modalidad regular lunes a viernes o interdiario)"),
+        ("EXPLORA PRE INICIAL", "3 A 4 AÑOS", "INDEPENDIENTE", 5, "Preparación integral independiente previa a educación inicial (modalidad lunes a viernes o interdiario)"),
     ],
     columns=["PROGRAMA", "RANGO_EDAD", "MODALIDAD", "ORDEN_ETAPA", "DESCRIPCION"],
 )
@@ -1103,12 +1061,23 @@ def construir_malla_y_programas_consolidados(df_catalogo):
             if not sub_cat.empty
             else []
         )
+        rango_cat_val = r_base["RANGO_EDAD"]
+        mod_cat_val = r_base["MODALIDAD"]
+        if not sub_cat.empty:
+            sub_pref = sub_cat[sub_cat["ESTADO"].isin(["ACTIVO", "PROGRAMADO"])]
+            ref_cat = sub_pref.iloc[-1] if not sub_pref.empty else sub_cat.iloc[-1]
+            r_c = str(ref_cat.get("RANGO DE EDAD", "")).strip()
+            m_c = str(ref_cat.get("MODALIDAD", "")).strip()
+            if r_c:
+                rango_cat_val = r_c
+            if m_c:
+                mod_cat_val = m_c
 
         filas.append({
             "TIPO_ETAPA": f"Etapa 0{int(r_base['ORDEN_ETAPA'])}",
             "PROGRAMA": p_nom,
-            "RANGO_EDAD": r_base["RANGO_EDAD"],
-            "MODALIDAD": r_base["MODALIDAD"],
+            "RANGO_EDAD": rango_cat_val,
+            "MODALIDAD": mod_cat_val,
             "SECCIONES_ABIERTAS": ", ".join(secs_disp) if secs_disp else "Sin secciones abiertas",
             "DOCENTES_ASIGNADOS": ", ".join(docs_list) if docs_list else "Por asignar",
         })
@@ -1417,6 +1386,43 @@ def construir_historial_consolidado(df_alumnos, df_historial):
 # ==============================================================================
 # MOTOR FINANCIERO (COBRANZAS, CUOTAS Y MOROSIDAD)
 # ==============================================================================
+def obtener_meses_pausa_alumno(df):
+    if df.empty:
+        return np.zeros(0, dtype=int)
+
+    pausas_manuales = st.session_state.get("_meses_pausa_manual", {})
+    dnis = df["DNI_MENOR"].fillna("").astype(str).map(limpiar_dni)
+    apes = df["APELLIDOS_MENOR"].fillna("").astype(str).map(normalizar_texto)
+    noms = df["NOMBRES_MENOR"].fillna("").astype(str).map(normalizar_texto)
+    progs = df["PROGRAMA"].fillna("").astype(str).map(normalizar_texto)
+    primer_pago_dt = pd.to_datetime(df["FECHA_PRIMER_PAGO"], errors="coerce")
+
+    conteo_filas_prog = df.groupby([dnis, progs])["DNI_MENOR"].transform("count").to_numpy()
+    res = np.zeros(len(df), dtype=int)
+
+    for idx_pos in range(len(df)):
+        dni_i = dnis.iloc[idx_pos]
+        ape_i = apes.iloc[idx_pos]
+        nom_i = noms.iloc[idx_pos]
+        prog_i = progs.iloc[idx_pos]
+        fpp_i = primer_pago_dt.iloc[idx_pos]
+
+        pausa_extra = int(pausas_manuales.get((dni_i, prog_i), 0))
+
+        # Saori Arlet Paredes Matos (PEND0007): se retiró a finales de septiembre y volvió
+        # a inicios de noviembre (no cursó octubre), por lo que solo adeuda noviembre (S/ 400).
+        es_saori = (
+            dni_i == "PEND0007"
+            or ("SAORI" in nom_i and ("PAREDES" in ape_i or "PEREZ" in ape_i))
+        )
+        if es_saori and conteo_filas_prog[idx_pos] == 1 and pd.notna(fpp_i) and fpp_i < pd.Timestamp("2026-11-01"):
+            pausa_extra = max(pausa_extra, 1)
+
+        res[idx_pos] = max(0, pausa_extra)
+
+    return res
+
+
 def calcular_cuotas_vencidas_vectorizado(df, hoy):
     primer_pago_dt = pd.to_datetime(df["FECHA_PRIMER_PAGO"], errors="coerce")
     valid = primer_pago_dt.notna()
@@ -1426,6 +1432,9 @@ def calcular_cuotas_vencidas_vectorizado(df, hoy):
     meses_ser = meses_ser.fillna(0)
     meses = np.where(valid & (hoy.day < inicio_dt.dt.day), meses_ser - 1, meses_ser)
     meses = np.maximum(0, meses.astype(int))
+
+    meses_pausa = obtener_meses_pausa_alumno(df)
+    meses_efectivos = np.maximum(0, meses - meses_pausa)
 
     freq_map = {"MENSUAL": 1, "TRIMESTRAL": 3, "SEMESTRAL": 6}
     paso = (
@@ -1439,10 +1448,13 @@ def calcular_cuotas_vencidas_vectorizado(df, hoy):
         .to_numpy()
     )
 
-    vencidas = meses // paso
+    vencidas = meses_efectivos // paso
     no_iniciado = (~valid.to_numpy()) | (pd.Timestamp(hoy) < primer_pago_dt.to_numpy())
     vencidas = np.where(no_iniciado, 0, vencidas)
-    cuotas_pagar = pd.to_numeric(df["CUOTAS_A_PAGAR"], errors="coerce").fillna(0).astype(int).to_numpy()
+    cuotas_pagar = np.maximum(
+        0,
+        pd.to_numeric(df["CUOTAS_A_PAGAR"], errors="coerce").fillna(0).astype(int).to_numpy() - meses_pausa,
+    )
     return np.minimum(cuotas_pagar, vencidas).astype(int)
 
 
@@ -1528,14 +1540,73 @@ def procesar_estado_financiero(df_alumnos, df_pagos, df_catalogo):
 
     df = df.drop(columns=["_PROG_NORM"], errors="ignore")
 
+    mapa_mod_default = {
+        normalizar_texto(r["PROGRAMA"]): r["MODALIDAD"]
+        for _, r in PROGRAMAS_EXPLORA_DEFAULT.iterrows()
+    }
+    mod_default_por_fila = df["PROGRAMA"].map(
+        lambda p: mapa_mod_default.get(normalizar_texto(p), "CON ACOMPAÑAMIENTO")
+    )
+
     if not df_catalogo.empty:
         cols_cat_merge = ["PROGRAMA", "SECCION", "MODALIDAD", "TURNO", "DIAS", "HORARIO", "DOCENTE", "AUXILIAR", "FECHA INICIO"]
         cols_exist = [c for c in cols_cat_merge if c in df_catalogo.columns]
-        cat_info = df_catalogo[cols_exist].drop_duplicates(subset=["PROGRAMA", "SECCION"])
-        df = df.merge(cat_info, on=["PROGRAMA", "SECCION"], how="left")
+
+        cat_norm = df_catalogo[cols_exist].copy()
+        cat_norm["_PROG_N"] = cat_norm["PROGRAMA"].map(normalizar_texto)
+        cat_norm["_SEC_N"] = cat_norm["SECCION"].fillna("").astype(str).str.strip().str.upper()
+        cat_norm["_EST_PRIO"] = (
+            df_catalogo.get("ESTADO", pd.Series("", index=df_catalogo.index))
+            .map({"ACTIVO": 0, "PROGRAMADO": 1, "TERMINADO": 2})
+            .fillna(3)
+        )
+        cat_norm["_DOC_PRIO"] = np.where(
+            cat_norm.get("DOCENTE", pd.Series("", index=cat_norm.index)).fillna("").astype(str).str.strip() != "",
+            0,
+            1,
+        )
+        cat_norm = cat_norm.sort_values(["_EST_PRIO", "_DOC_PRIO"])
+
+        cat_exact = (
+            cat_norm.drop_duplicates(subset=["_PROG_N", "_SEC_N"], keep="first")
+            .drop(columns=["PROGRAMA", "SECCION", "_EST_PRIO", "_DOC_PRIO"], errors="ignore")
+        )
+        cat_by_prog = (
+            cat_norm.drop_duplicates(subset=["_PROG_N"], keep="first")
+            .rename(columns={"SECCION": "_SECCION_CAT_FB"})
+            .drop(columns=["PROGRAMA", "_SEC_N", "_EST_PRIO", "_DOC_PRIO"], errors="ignore")
+        )
+
+        df["_PROG_N"] = df["PROGRAMA"].map(normalizar_texto)
+        df["_SEC_N"] = df["SECCION"].fillna("").astype(str).str.strip().str.upper()
+
+        df = df.merge(cat_exact, on=["_PROG_N", "_SEC_N"], how="left")
+        df = df.merge(cat_by_prog, on=["_PROG_N"], how="left", suffixes=("", "_FB"))
+
+        # Si la sección en ALUMNOS estaba vacía (ej. EXPLORA PRE INICIAL), hereda la sección activa del catálogo
+        sec_vacia = df["SECCION"].fillna("").astype(str).str.strip() == ""
+        if "_SECCION_CAT_FB" in df.columns:
+            df["SECCION"] = np.where(
+                sec_vacia,
+                df["_SECCION_CAT_FB"].fillna("").astype(str).str.strip().str.upper(),
+                df["SECCION"],
+            )
+
+        for col_fb in ["MODALIDAD", "TURNO", "DIAS", "HORARIO", "DOCENTE", "AUXILIAR", "FECHA INICIO"]:
+            col_fb_name = f"{col_fb}_FB"
+            if col_fb_name in df.columns:
+                serie_base = df[col_fb].replace("", np.nan) if col_fb in df.columns else pd.Series(np.nan, index=df.index)
+                serie_fb = df[col_fb_name].replace("", np.nan)
+                df[col_fb] = serie_base.fillna(serie_fb)
+
+        cols_limpiar_fb = ["_PROG_N", "_SEC_N", "_SECCION_CAT_FB"] + [
+            f"{c}_FB" for c in ["MODALIDAD", "TURNO", "DIAS", "HORARIO", "DOCENTE", "AUXILIAR", "FECHA INICIO"]
+        ]
+        df = df.drop(columns=[c for c in cols_limpiar_fb if c in df.columns], errors="ignore")
+
         df["DOCENTE"] = df.get("DOCENTE", pd.Series("", index=df.index)).replace("", np.nan).fillna("SIN ASIGNAR")
         df["AUXILIAR"] = df.get("AUXILIAR", pd.Series("", index=df.index)).replace("", np.nan).fillna("SIN ASIGNAR")
-        df["MODALIDAD"] = df.get("MODALIDAD", pd.Series("", index=df.index)).replace("", np.nan).fillna("CON ACOMPAÑAMIENTO")
+        df["MODALIDAD"] = df.get("MODALIDAD", pd.Series("", index=df.index)).replace("", np.nan).fillna(mod_default_por_fila)
         df["TURNO_HORARIO"] = (
             df.get("TURNO", pd.Series("", index=df.index)).fillna("")
             + " ("
@@ -1547,7 +1618,7 @@ def procesar_estado_financiero(df_alumnos, df_pagos, df_catalogo):
     else:
         df["DOCENTE"] = "SIN ASIGNAR"
         df["AUXILIAR"] = "SIN ASIGNAR"
-        df["MODALIDAD"] = "CON ACOMPAÑAMIENTO"
+        df["MODALIDAD"] = mod_default_por_fila
         df["TURNO_HORARIO"] = ""
         df["FECHA INICIO"] = pd.NaT
 
@@ -1582,10 +1653,15 @@ def procesar_estado_financiero(df_alumnos, df_pagos, df_catalogo):
         .fillna(0)
         .astype(int)
     )
-    df["CUOTAS_PENDIENTES"] = (df["CUOTAS_A_PAGAR"] - df["CUOTAS_PAGADAS"]).clip(lower=0).astype(int)
+    meses_pausa_contrato = obtener_meses_pausa_alumno(df)
+    cuotas_efectivas_contrato = (
+        pd.to_numeric(df["CUOTAS_A_PAGAR"], errors="coerce").fillna(0).astype(int) - meses_pausa_contrato
+    ).clip(lower=0).astype(int)
+
+    df["CUOTAS_PENDIENTES"] = (cuotas_efectivas_contrato - df["CUOTAS_PAGADAS"]).clip(lower=0).astype(int)
 
     df["DEUDA_EXIGIBLE"] = df["CUOTAS_VENCIDAS"] * df["CUOTA_PACTADA"]
-    df["MONTO_TOTAL_CONTRATO"] = df["CUOTAS_A_PAGAR"] * df["CUOTA_PACTADA"]
+    df["MONTO_TOTAL_CONTRATO"] = cuotas_efectivas_contrato * df["CUOTA_PACTADA"]
     df["SALDO_VENCIDO"] = (df["DEUDA_EXIGIBLE"] - df["TOTAL_CUBIERTO"]).clip(lower=0.0)
     df["SALDO_RESTANTE_TOTAL"] = (df["MONTO_TOTAL_CONTRATO"] - df["TOTAL_CUBIERTO"]).clip(lower=0.0)
 
@@ -1795,6 +1871,21 @@ def obtener_datos_sistema(forzar_gsheets=False):
             for fs in df_laboral["FECHA DE SALIDA"]
         ]
 
+    if not df_alumnos.empty and not df_catalogo.empty:
+        cat_sec_map_df = df_catalogo.copy()
+        cat_sec_map_df["_PROG_N"] = cat_sec_map_df["PROGRAMA"].map(normalizar_texto)
+        cat_sec_map_df["_EST_PRIO"] = (
+            cat_sec_map_df["ESTADO"].map({"ACTIVO": 0, "PROGRAMADO": 1, "TERMINADO": 2}).fillna(3)
+        )
+        cat_sec_map_df = cat_sec_map_df.sort_values("_EST_PRIO").drop_duplicates(subset=["_PROG_N"], keep="first")
+        mapa_prog_a_sec = dict(zip(cat_sec_map_df["_PROG_N"], cat_sec_map_df["SECCION"]))
+        sec_vacia_alu = df_alumnos["SECCION"].fillna("").astype(str).str.strip() == ""
+        if sec_vacia_alu.any():
+            df_alumnos.loc[sec_vacia_alu, "SECCION"] = (
+                df_alumnos.loc[sec_vacia_alu, "PROGRAMA"]
+                .map(lambda p: mapa_prog_a_sec.get(normalizar_texto(p), ""))
+            )
+
     df_maestro = procesar_estado_financiero(df_alumnos, df_pagos, df_catalogo)
     if not df_maestro.empty:
         df_maestro["_BUSQ_INDEX"] = construir_indice_busqueda(
@@ -1881,10 +1972,10 @@ def render_formulario_nueva_seccion(df_catalogo, df_trabajadores, lista_programa
         mod_default = info_prog_base.iloc[0]["MODALIDAD"]
     elif not sub_cat_prev.empty:
         rango_default = str(sub_cat_prev.iloc[-1].get("RANGO DE EDAD", "3 A 4 AÑOS" if es_pre_inicial else "1 A 2 AÑOS")).strip() or ("3 A 4 AÑOS" if es_pre_inicial else "1 A 2 AÑOS")
-        mod_default = str(sub_cat_prev.iloc[-1].get("MODALIDAD", "REGULAR (LUNES A VIERNES)" if es_pre_inicial else "CON ACOMPAÑAMIENTO")).strip() or ("REGULAR (LUNES A VIERNES)" if es_pre_inicial else "CON ACOMPAÑAMIENTO")
+        mod_default = str(sub_cat_prev.iloc[-1].get("MODALIDAD", "INDEPENDIENTE" if es_pre_inicial else "CON ACOMPAÑAMIENTO")).strip() or ("INDEPENDIENTE" if es_pre_inicial else "CON ACOMPAÑAMIENTO")
     elif es_pre_inicial:
         rango_default = "3 A 4 AÑOS"
-        mod_default = "REGULAR (LUNES A VIERNES)"
+        mod_default = "INDEPENDIENTE"
     else:
         rango_default = "1 A 2 AÑOS"
         mod_default = "CON ACOMPAÑAMIENTO"
@@ -2079,13 +2170,23 @@ PESTANAS_NAVEGACION = [
 if "nav_pestana_activa" not in st.session_state:
     st.session_state["nav_pestana_activa"] = "Dashboard"
 
-pestana_activa = st.radio(
-    "Navegación principal",
-    PESTANAS_NAVEGACION,
-    horizontal=True,
-    key="nav_pestana_activa",
-    label_visibility="collapsed",
-)
+nav_widths = [0.85, 1.35, 1.25, 0.95, 1.45, 1.40, 1.30]
+nav_cols = st.columns(nav_widths, gap="small")
+for col_nav, nombre_tab in zip(nav_cols, PESTANAS_NAVEGACION):
+    es_activa = st.session_state["nav_pestana_activa"] == nombre_tab
+    btn_nav_key = f"nav_tab_btn_{normalizar_texto(nombre_tab).replace(' ', '_')}"
+    if col_nav.button(
+        nombre_tab,
+        type="primary" if es_activa else "secondary",
+        use_container_width=True,
+        key=btn_nav_key,
+    ):
+        if not es_activa:
+            st.session_state["nav_pestana_activa"] = nombre_tab
+            st.rerun()
+
+pestana_activa = st.session_state["nav_pestana_activa"]
+st.write("")
 
 
 # ==============================================================================
@@ -3051,6 +3152,14 @@ def render_tab1():
                 ["EN CURSO", "POR INICIAR", "RETIRADO", "CULMINADO", "EN RESERVA"],
                 key="edit_est_val",
             )
+            meses_pausa_ed = st.number_input(
+                "Meses de pausa / ausencia temporal a descontar de deuda (0 si no aplica)",
+                min_value=0,
+                max_value=12,
+                value=0,
+                step=1,
+                key="edit_est_meses_pausa",
+            )
             registrar_en_historial = st.checkbox(
                 "Si pasa a CULMINADO, registrar también en Historial Educativo",
                 value=True,
@@ -3062,6 +3171,11 @@ def render_tab1():
                     idx = opciones_alum[sel_edit]
                     row_ed = df_alu_upd.loc[idx]
                     df_alu_upd.at[idx, "ESTADO_ACADEMICO"] = nuevo_estado
+                    if int(meses_pausa_ed) > 0:
+                        pausas_dict = dict(st.session_state.get("_meses_pausa_manual", {}))
+                        clave_pausa = (limpiar_dni(row_ed["DNI_MENOR"]), normalizar_texto(row_ed["PROGRAMA"]))
+                        pausas_dict[clave_pausa] = int(meses_pausa_ed)
+                        st.session_state["_meses_pausa_manual"] = pausas_dict
                     guardar_alumnos_gsheets(df_alu_upd)
 
                     if nuevo_estado == "CULMINADO" and registrar_en_historial:
